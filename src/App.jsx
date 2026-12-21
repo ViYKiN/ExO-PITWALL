@@ -1,0 +1,1342 @@
+import { useState, useEffect } from 'react'
+import JSZip from 'jszip'
+import {
+  convertTyres,
+  convertCamber,
+  convertToe,
+  convertCaster,
+  convertElectronics,
+  convertFuelStrategy,
+  convertMechanicalGrip,
+  convertDampers,
+  convertAero
+} from './setupEngine/accConverter'
+import { games, getCars, getTracks } from './simData'
+import './App.css'
+
+const sections = [
+  { icon: '⏱', name: 'Personal Bests', description: 'Record and track your fastest laps' },
+  { icon: '🔧', name: 'Setup Garage', description: 'Import, store and compare setups' },
+  { icon: '📖', name: 'Driver Journal', description: 'Log your sessions and feedback' },
+  { icon: '📊', name: 'Performance', description: 'Track your driving improvements' },
+  { icon: '⛽', name: 'Race Strategy', description: 'Calculate fuel, tyres and pit stops' },
+  { icon: '🏆', name: 'Championships', description: 'Track your championship results' },
+  { icon: '⚙️', name: 'Hardware', description: 'Manage your sim racing equipment' },
+  { icon: '👥', name: 'Team Hub', description: 'Connect with your teammates' },
+]
+
+
+const storageKey = 'exopitwall-lap-records-v1'
+
+function loadRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch {
+    return []
+  }
+}
+
+function emptyForm() {
+  return {
+    game: 'Assetto Corsa Competizione',
+    carClass: 'GT3',
+    car: '',
+    track: '',
+    lap: '',
+    sector1: '',
+    sector2: '',
+    sector3: '',
+    ambient: '',
+    trackTemp: '',
+    conditions: 'Dry',
+    session: 'Practice',
+    setupType: 'Race',
+    date: new Date().toLocaleDateString('en-CA'),
+    notes: '',
+  }
+}
+
+function parseTime(value) {
+  const match = value.trim().match(/^(\d{1,3}):([0-5]\d)\.(\d{3})$/)
+  if (!match) return null
+
+  const milliseconds =
+    Number(match[1]) * 60000 +
+    Number(match[2]) * 1000 +
+    Number(match[3])
+
+  return milliseconds > 0 ? milliseconds : null
+}
+
+function recordKey(record) {
+  return JSON.stringify([
+    record.game,
+    record.carClass.trim().toLowerCase(),
+    record.track.trim().toLowerCase(),
+    record.conditions,
+  ])
+}
+
+const setupCornerLabels = {
+  leftFront: 'LEFT FRONT', rightFront: 'RIGHT FRONT',
+  leftRear: 'LEFT REAR', rightRear: 'RIGHT REAR',
+}
+
+function SetupValues({ heading, rows, className = "" }) {
+  return (
+    <div className={`setup-tyre-card ${className}`}>
+      <h3>{heading}</h3>
+      {rows.map(([label, value, unit = '']) => (
+        <div className="setup-value-row" key={label}>
+          <span>{label}</span>
+          <strong>{value == null ? 'Unverified' : `${value}${unit}`}</strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function MechanicalGripTab({ setup }) {
+  const m = convertMechanicalGrip(setup)
+  return (
+    <div className="record-list mechanical-layout">
+      <SetupValues className="mechanical-centred" heading="FRONT" rows={[
+        ['Front Anti-Roll Bar', m?.frontARB],
+        ['Brake Power', m?.brakePower, '%'],
+        ['Brake Bias', m?.brakeBias, '%'],
+        ['Steer Ratio', m?.steerRatio],
+      ]} />
+      <div className="setup-tyre-grid">
+        {m?.suspension.map(wheel => (
+          <SetupValues key={wheel.corner} heading={setupCornerLabels[wheel.corner]} rows={[
+            ['Wheel Rate', wheel.wheelRate, ' N/m'],
+            ['Bumpstop Rate', wheel.bumpstopRate],
+            ['Bumpstop Range', wheel.bumpstopRange],
+          ]} />
+        ))}
+      </div>
+      <SetupValues className="mechanical-centred" heading="REAR" rows={[
+        ['Rear Anti-Roll Bar', m?.rearARB],
+        ['Differential Preload', m?.differentialPreload, ' Nm'],
+      ]} />
+    </div>
+  )
+}
+
+function DampersTab({ setup }) {
+  return (
+    <div className="setup-tyre-grid">
+      {convertDampers(setup).map(wheel => (
+        <SetupValues key={wheel.corner} heading={setupCornerLabels[wheel.corner]} rows={[
+          ['Bump', wheel.bump], ['Fast Bump', wheel.fastBump],
+          ['Rebound', wheel.rebound], ['Fast Rebound', wheel.fastRebound],
+        ]} />
+      ))}
+    </div>
+  )
+}
+
+function AeroTab({ setup }) {
+  const a = convertAero(setup)
+  return (
+    <div className="setup-tyre-grid">
+      <SetupValues heading="REAR" rows={[
+        ['Ride Height', a?.rearRideHeight, ' mm'],
+        ['Rear Wing', a?.rearWing], ['Brake Ducts', a?.rearBrakeDuct],
+      ]} />
+      <SetupValues heading="FRONT" rows={[
+        ['Ride Height', a?.frontRideHeight, ' mm'],
+        ['Brake Ducts', a?.frontBrakeDuct],
+      ]} />
+    </div>
+  )
+}
+
+function App() {
+  const [setupPacks, setSetupPacks] = useState([])
+  const [selectedSetup, setSelectedSetup] = useState(null)
+  const [activeSetupTab, setActiveSetupTab] = useState('Tyres')
+  const [setupSearch, setSetupSearch] = useState('')
+  const [setupUploading, setSetupUploading] = useState(false)
+  const [filterClass, setFilterClass] = useState('All')
+  const [classDropdownOpen, setClassDropdownOpen] = useState(false)
+  const [driverSearch, setDriverSearch] = useState('')
+  const [simDropdownOpen, setSimDropdownOpen] = useState(false)
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false)
+  const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
+  const [carDropdownOpen, setCarDropdownOpen] = useState(false)
+  const [page, setPage] = useState('Dashboard')
+  const [records, setRecords] = useState(loadRecords)
+  const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [filterGame, setFilterGame] = useState('All')
+  const [search, setSearch] = useState('')
+  const onlyPBs = true
+  const [sort] = useState('track')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  const bests = new Map()
+
+  records.forEach(record => {
+    const key = recordKey(record)
+    const current = bests.get(key)
+
+    if (!current || record.milliseconds < current.milliseconds) {
+      bests.set(key, record)
+    }
+  })
+const previousBests = new Map()
+const runningBests = new Map()
+
+const chronologicalRecords = [...records].sort(
+  (a, b) => a.date.localeCompare(b.date)
+)
+
+chronologicalRecords.forEach(record => {
+  const key = recordKey(record)
+  const previous = runningBests.get(key)
+
+  if (!previous || record.milliseconds < previous.milliseconds) {
+    if (previous) {
+      previousBests.set(record.id, previous)
+    }
+
+    runningBests.set(key, record)
+  }
+})
+  const pbIds = new Set(
+    Array.from(bests.values()).map(record => record.id)
+  )
+
+  const circuitCount = new Set(
+    records.map(record =>
+      record.game + '|' + record.track.toLowerCase()
+    )
+  ).size
+
+  const carCount = new Set(
+    records.map(record =>
+      record.game + '|' + record.car.toLowerCase()
+    )
+  ).size
+
+  const filteredRecords = records
+    .filter(record => filterGame === 'All' || record.game === filterGame)
+    .filter(record => filterClass === 'All' || record.carClass === filterClass)
+    .filter(record => !onlyPBs || pbIds.has(record.id))
+    .filter(record =>
+      `${record.car} ${record.track} ${record.game} ${record.carClass}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    )
+    .sort((a, b) => {
+      if (sort === 'fastest') return a.milliseconds - b.milliseconds
+      if (sort === 'track') return a.track.localeCompare(b.track)
+      return b.date.localeCompare(a.date) || b.createdAt - a.createdAt
+    })
+
+  function updateForm(field, value) {
+    setForm(previous => ({ ...previous, [field]: value }))
+  }
+
+  function changeGame(game) {
+    setForm(previous => ({
+      ...previous,
+      game,
+      carClass: games[game].classes[0],
+      car: '',
+      track: '',
+    }))
+  }
+
+  function persistRecords(nextRecords) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextRecords))
+      setRecords(nextRecords)
+      return true
+    } catch {
+      setError('Unable to save. Your browser storage may be full or unavailable.')
+      return false
+    }
+  }
+
+  function startNewRecord() {
+    setForm(emptyForm())
+    setEditingId(null)
+    setError('')
+    setMessage('')
+    setShowForm(true)
+  }
+
+useEffect(() => {
+  if (!message && !error) return
+
+  const timer = setTimeout(() => {
+    setMessage('')
+    setError('')
+  }, 5000)
+
+  return () => clearTimeout(timer)
+}, [message, error])
+async function viewSetup(pack, filename) {
+  try {
+    let jsonText
+
+    if (pack.name.toLowerCase().endsWith('.zip')) {
+      const zip = await JSZip.loadAsync(pack.originalFile)
+      jsonText = await zip.file(filename).async('string')
+    } else {
+      jsonText = await pack.originalFile.text()
+    }
+
+    const setup = JSON.parse(jsonText)
+
+    setActiveSetupTab('Tyres')
+    setSelectedSetup({
+      name: filename.split('/').pop(),
+      car: setup.carName,
+      data: setup,
+    })
+
+    setError('')
+  } catch {
+    setError('Unable to open setup file.')
+  }
+}
+async function uploadSetupPack(event) {
+  const file = event.target.files[0]
+  if (!file) return
+
+  setSetupUploading(true)
+  setError('')
+  setMessage('')
+
+  try {
+    let setupFiles = []
+
+    if (file.name.toLowerCase().endsWith('.zip')) {
+      const zip = await JSZip.loadAsync(file)
+
+      setupFiles = Object.values(zip.files)
+        .filter(entry =>
+          !entry.dir &&
+          entry.name.toLowerCase().endsWith('.json') &&
+          !entry.name.includes('__MACOSX/')
+        )
+        .map(entry => entry.name)
+    } else if (file.name.toLowerCase().endsWith('.json')) {
+      JSON.parse(await file.text())
+      setupFiles = [file.name]
+    }
+
+    if (setupFiles.length === 0) {
+      throw new Error('No JSON setup files found.')
+    }
+
+    const newPack = {
+      id: crypto.randomUUID(),
+      name: file.name,
+      size: file.size,
+      files: setupFiles,
+      originalFile: file,
+      uploadedAt: Date.now(),
+    }
+
+    setSetupPacks(previous => [...previous, newPack])
+    setMessage('Setup pack uploaded successfully.')
+  } catch (error) {
+    setError(error.message || 'Unable to upload setup pack.')
+  } finally {
+    setSetupUploading(false)
+    event.target.value = ''
+  }
+}
+  function saveRecord(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+
+    const milliseconds = parseTime(form.lap)
+
+    if (!milliseconds) {
+      setError('Enter a valid lap time, for example 1:58.420.')
+      return
+    }
+
+    if (!form.car.trim() || !form.track.trim()) {
+      setError('Please enter a car and circuit.')
+      return
+    }
+
+    const sectors = [form.sector1, form.sector2, form.sector3]
+
+    if (sectors.some(value => value.trim() && !parseTime(value))) {
+      setError('Sector times must use M:SS.mmm, for example 0:35.420.')
+      return
+    }
+
+    const original = records.find(record => record.id === editingId)
+
+    const newRecord = {
+      ...form,
+      car: form.car.trim(),
+      track: form.track.trim(),
+      lap: form.lap.trim(),
+      milliseconds,
+      id: editingId || crypto.randomUUID(),
+      createdAt: original?.createdAt || Date.now(),
+    }
+
+    const previousBest = records
+      .filter(record =>
+        record.id !== editingId &&
+        recordKey(record) === recordKey(newRecord)
+      )
+      .sort((a, b) => a.milliseconds - b.milliseconds)[0]
+
+    const isNewPB =
+      !previousBest || milliseconds < previousBest.milliseconds
+
+ if (!isNewPB) {
+  setError('This lap is not faster than your current personal best.')
+  return
+}
+
+const nextRecords = [
+  ...records.filter(record =>
+    record.id !== editingId &&
+    recordKey(record) !== recordKey(newRecord)
+  ),
+  newRecord,
+]
+
+    if (!persistRecords(nextRecords)) return
+
+    setMessage(
+      editingId
+        ? 'Lap record updated successfully.'
+        : isNewPB
+          ? 'New personal best! Lap record saved.'
+          : 'Lap record saved successfully.'
+    )
+
+    setForm(emptyForm())
+    setEditingId(null)
+    setShowForm(false)
+    setOnlyPBs(false)
+    setFilterGame('All')
+    setSearch('')
+  }
+
+  function editRecord(record) {
+    setForm({ ...emptyForm(), ...record })
+    setEditingId(record.id)
+    setError('')
+    setMessage('')
+    setShowForm(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function deleteRecord(id) {
+    if (!window.confirm('Are you sure you want to delete this lap record?')) {
+      return
+    }
+
+    if (persistRecords(records.filter(record => record.id !== id))) {
+      if (editingId === id) {
+        setShowForm(false)
+        setEditingId(null)
+      }
+      setMessage('Lap record deleted.')
+    }
+  }
+
+  function navigate(destination) {
+    setPage(destination)
+    setMessage('')
+    setError('')
+    window.scrollTo(0, 0)
+  }
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="logo">
+          ExO<span>PITWALL</span>
+          <small>SIM RACING MANAGEMENT</small>
+        </div>
+
+        <nav>
+          <button
+            className={page === 'Dashboard' ? 'active' : ''}
+            onClick={() => navigate('Dashboard')}
+          >
+            ▦ Dashboard
+          </button>
+
+          {sections.map(section => (
+            <button
+              key={section.name}
+              className={page === section.name ? 'active' : ''}
+              onClick={() => navigate(section.name)}
+            >
+              {section.icon} {section.name}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          DEVELOPMENT BUILD
+          <small>Version 0.2.0</small>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header>
+          <div>
+            <div className="eyebrow">SIM RACING MANAGEMENT</div>
+            <h1>{page}</h1>
+          </div>
+          <div className="profile">LOCAL DRIVER</div>
+        </header>
+
+        {page === 'Dashboard' ? (
+          <>
+            <section className="welcome">
+              <div className="eyebrow">DRIVER OVERVIEW</div>
+              <h2>Welcome to your garage.</h2>
+              <p>Manage your racing performance in one place.</p>
+            </section>
+
+            <div className="stats">
+              {[
+                ['Personal Bests', bests.size],
+                ['Saved Setups', 0],
+                ['Sessions Logged', 0],
+                ['Championships', 0],
+              ].map(([label, value]) => (
+                <div className="stat" key={label}>
+                  <p>{label}</p>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+
+            <h2 className="section-title">Your racing tools</h2>
+
+            <div className="tools">
+              {sections.map(section => (
+                <button
+                  className="tool-card"
+                  key={section.name}
+                  onClick={() => navigate(section.name)}
+                >
+                  <span className="tool-icon">{section.icon}</span>
+                  <h3>{section.name}</h3>
+                  <p>{section.description}</p>
+                  <span className="open-tool">OPEN →</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : page === 'Personal Bests' ? (
+          <>
+            <section className="welcome">
+              <div className="eyebrow">DRIVER PERFORMANCE</div>
+              <h2>Personal Bests</h2>
+              <p>Record your laps, monitor progress and beat your best.</p>
+              <button className="primary-button" onClick={startNewRecord}>
+                + Add Lap Record
+              </button>
+            </section>
+
+            <div className="stats">
+              {[
+                ['Personal Bests', bests.size],
+                ['Lap Records', records.length],
+                ['Circuits', circuitCount],
+                ['Cars Driven', carCount],
+              ].map(([label, value]) => (
+                <div className="stat" key={label}>
+                  <p>{label}</p>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+
+            {message && (
+  <div className="toast-notification toast-success" role="status">
+    <div>
+      <strong>Success</strong>
+      <p>{message}</p>
+    </div>
+    <button onClick={() => setMessage('')}>×</button>
+  </div>
+)}
+
+{error && (
+  <div className="toast-notification toast-error" role="alert">
+    <div>
+      <strong>Lap not saved</strong>
+      <p>{error}</p>
+    </div>
+    <button onClick={() => setError('')}>×</button>
+  </div>
+)}
+
+            {showForm && (
+              <section className="panel">
+                <div className="panel-heading">
+                  <h2>{editingId ? 'Edit Lap Record' : 'New Lap Record'}</h2>
+                  <button
+                    className="secondary-button"
+                    onClick={() => {
+                      setShowForm(false)
+                      setEditingId(null)
+                      setError('')
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+                <form onSubmit={saveRecord}>
+                  <div className="form-grid">
+                    <label>
+                      Simulator
+                      <select
+                        value={form.game}
+                        onChange={event => changeGame(event.target.value)}
+                      >
+                        {Object.keys(games).map(game => (
+                          <option key={game}>{game}</option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Car Class
+                      <select
+                        value={form.carClass}
+                        onChange={event =>
+  setForm(previous => ({
+    ...previous,
+    carClass: event.target.value,
+    car: '',
+  }))
+}>
+                        {games[form.game].classes.map(item => (
+                          <option key={item}>{item}</option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+  Car
+  <div style={{ position: 'relative' }}>
+    <input
+      required
+      value={form.car}
+      placeholder="Search or select car"
+      autoComplete="off"
+      onFocus={() => setCarDropdownOpen(true)}
+      onBlur={() => setCarDropdownOpen(false)}
+      onChange={event => {
+        updateForm('car', event.target.value)
+        setCarDropdownOpen(true)
+      }}
+    />
+
+    {carDropdownOpen && (
+      <div className="search-dropdown">
+        {getCars(form.game, form.carClass)
+          .filter(car =>
+            car.toLowerCase().includes(form.car.toLowerCase())
+          )
+          .map(car => (
+            <div
+              key={car}
+              className="search-option"
+              onMouseDown={event => {
+                event.preventDefault()
+                updateForm('car', car)
+                setCarDropdownOpen(false)
+              }}
+            >
+              {car}
+            </div>
+          ))}
+      </div>
+    )}
+  </div>
+</label>
+
+<label>
+  Circuit and Layout
+  <div style={{ position: 'relative' }}>
+    <input
+      required
+      value={form.track}
+      placeholder="Search or select circuit"
+      autoComplete="off"
+      onFocus={() => setTrackDropdownOpen(true)}
+      onBlur={() => setTrackDropdownOpen(false)}
+      onChange={event => {
+        updateForm('track', event.target.value)
+        setTrackDropdownOpen(true)
+      }}
+    />
+
+    {trackDropdownOpen && (
+      <div className="search-dropdown">
+        {getTracks(form.game)
+          .filter(track =>
+            track.toLowerCase().includes(form.track.toLowerCase())
+          )
+          .map(track => (
+            <div
+              key={track}
+              className="search-option"
+              onMouseDown={event => {
+                event.preventDefault()
+                updateForm('track', track)
+                setTrackDropdownOpen(false)
+              }}
+            >
+              {track}
+            </div>
+          ))}
+      </div>
+    )}
+  </div>
+</label>
+
+<label>
+  Lap Time
+  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+    {['Minutes', 'Seconds', 'Milliseconds'].map((name, index) => (
+      <div key={name} style={{ flex: index === 2 ? 1.5 : 1, minWidth: 0 }}>
+        <input
+          className="lap-input"
+          aria-label={name}
+          inputMode="numeric"
+          maxLength={index === 2 ? 3 : 2}
+          placeholder={index === 2 ? '000' : '00'}
+          value={(form.lap || '').split(/[:.]/)[index] || ''}
+          onChange={event => {
+            const parts = (form.lap || '').split(/[:.]/)
+            const limit = index === 2 ? 3 : 2
+            const value = event.target.value.replace(/\D/g, '').slice(0, limit)
+
+            parts[index] = value
+
+            updateForm('lap', `${parts[0] || ''}:${parts[1] || ''}.${parts[2] || ''}`)
+
+            if (value.length === limit && index < 2) {
+              event.target.parentElement.nextElementSibling
+                ?.querySelector('input')?.focus()
+            }
+          }}
+          style={{ width: '100%', textAlign: 'center' }}
+        />
+        <small>{name}</small>
+      </div>
+    ))}
+  </div>
+</label>
+
+                    <label>
+                      Date Achieved
+                      <input
+                        required
+                        type="date"
+                        value={form.date}
+                        onChange={event => updateForm('date', event.target.value)}
+                      />
+                    </label>
+
+{['sector1', 'sector2', 'sector3'].map((sector, index) => (
+  <label key={sector}>
+    Sector {index + 1} (Optional)
+    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      {['Minutes', 'Seconds', 'Milliseconds'].map((name, i) => (
+        <div key={name} style={{ flex: i === 2 ? 1.5 : 1, minWidth: 0 }}>
+          <input
+            aria-label={`Sector ${index + 1} ${name}`}
+            inputMode="numeric"
+            maxLength={i === 2 ? 3 : 2}
+            placeholder={i === 2 ? '000' : '00'}
+            value={(form[sector] || '').split(/[:.]/)[i] || ''}
+            onChange={event => {
+              const parts = (form[sector] || '').split(/[:.]/)
+              const limit = i === 2 ? 3 : 2
+              const value = event.target.value.replace(/\D/g, '').slice(0, limit)
+
+              parts[i] = value
+
+              updateForm(
+                sector,
+                parts.some(Boolean)
+                  ? `${parts[0] || ''}:${parts[1] || ''}.${parts[2] || ''}`
+                  : ''
+              )
+
+              if (value.length === limit && i < 2) {
+                event.target.parentElement.nextElementSibling
+                  ?.querySelector('input')?.focus()
+              }
+            }}
+            style={{ width: '100%', textAlign: 'center' }}
+          />
+          <small>{name}</small>
+        </div>
+      ))}
+    </div>
+  </label>
+))}
+                    <label>
+                      Ambient Temperature °C
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={form.ambient}
+                        placeholder="20"
+                        onChange={event => updateForm('ambient', event.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      Track Temperature °C
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={form.trackTemp}
+                        placeholder="25"
+                        onChange={event => updateForm('trackTemp', event.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      Track Conditions
+                      <select
+                        value={form.conditions}
+                        onChange={event => updateForm('conditions', event.target.value)}
+                      >
+                        <option>Dry</option>
+                        <option>Damp</option>
+                        <option>Wet</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Session Type
+                      <select
+                        value={form.session}
+                        onChange={event => updateForm('session', event.target.value)}
+                      >
+                        <option>Practice</option>
+                        <option>Qualifying</option>
+                        <option>Race</option>
+                        <option>Hotlap</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Setup Type
+                      <select
+                        value={form.setupType}
+                        onChange={event => updateForm('setupType', event.target.value)}
+                      >
+                        <option>Race</option>
+                        <option>Qualifying</option>
+                        <option>Default</option>
+                        <option>Custom</option>
+                      </select>
+                    </label>
+
+                    <label className="full-width">
+                      Driver Notes
+                      <textarea
+                        rows="4"
+                        value={form.notes}
+                        placeholder="Handling, setup changes and driving observations..."
+                        onChange={event => updateForm('notes', event.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <button className="primary-button" type="submit">
+                    {editingId ? 'Update Lap Record' : 'Save Lap Record'}
+                  </button>
+                </form>
+              </section>
+            )}
+
+            <section className="panel">
+              <div className="panel-heading">
+                <h2>Personal Bests</h2>
+                <span className="muted">{filteredRecords.length} results</span>
+              </div>
+
+              <div className="filters">
+                <div style={{ position: 'relative' }}>
+  <input
+    aria-label="Search lap records"
+    placeholder="Search saved cars or circuits..."
+    aria-describedby="pb-search-note"
+    value={search}
+    onFocus={() => setSearchDropdownOpen(true)}
+    onBlur={() => setSearchDropdownOpen(false)}
+    onChange={event => {
+      setSearch(event.target.value)
+      setSearchDropdownOpen(true)
+    }}
+  />
+
+  {searchDropdownOpen && (
+    <div className="search-dropdown">
+      <div
+        className="search-option"
+        onMouseDown={event => {
+          event.preventDefault()
+          setSearch('')
+          setSearchDropdownOpen(false)
+        }}
+      >
+        All circuits
+      </div>
+
+      {[...new Set(records.map(record => record.track))]
+        .sort((a, b) => a.localeCompare(b))
+        .filter(track =>
+          track.toLowerCase().includes(search.toLowerCase())
+        )
+        .map(track => (
+          <div
+            key={track}
+            className="search-option"
+            onMouseDown={event => {
+              event.preventDefault()
+              setSearch(track)
+              setSearchDropdownOpen(false)
+            }}
+          >
+            {track}
+          </div>
+        ))}
+    </div>
+  )}
+</div>
+
+                <div style={{ position: 'relative' }}>
+  <button
+    type="button"
+    className="sim-filter-button"
+    aria-expanded={simDropdownOpen}
+    onClick={() => setSimDropdownOpen(!simDropdownOpen)}
+    onBlur={() => setSimDropdownOpen(false)}
+  >
+    {filterGame === 'All' ? 'All Simulators' : filterGame}
+    <span>⌄</span>
+  </button>
+
+  {simDropdownOpen && (
+    <div className="search-dropdown">
+      {['All', ...Object.keys(games)].map(game => (
+        <div
+          key={game}
+          className="search-option"
+          onMouseDown={event => {
+            event.preventDefault()
+            setFilterGame(game)
+            setFilterClass('All')
+            setSimDropdownOpen(false)
+          }}
+        >
+          {game === 'All' ? 'All Simulators' : game}
+        </div>
+      ))}
+    </div>
+    )}
+</div>
+<div style={{ position: 'relative' }}>
+  <button
+    type="button"
+    className="sim-filter-button"
+    aria-expanded={classDropdownOpen}
+    onClick={() => setClassDropdownOpen(!classDropdownOpen)}
+    onBlur={() => setClassDropdownOpen(false)}
+  >
+    {filterClass === 'All' ? 'All Car Classes' : filterClass}
+    <span>⌄</span>
+  </button>
+
+  {classDropdownOpen && (
+    <div className="search-dropdown">
+      {['All', ...new Set(filterGame === 'All' ? Object.values(games).flatMap(game => game.classes) : games[filterGame].classes)].map(carClass => (
+        <div
+          key={carClass}
+          className="search-option"
+          onMouseDown={event => {
+            event.preventDefault()
+            setFilterClass(carClass)
+            setClassDropdownOpen(false)
+          }}
+        >
+          {carClass === 'All' ? 'All Car Classes' : carClass}
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+<input
+  aria-label="Compare drivers"
+  placeholder="Compare drivers..."
+  value={driverSearch}
+  onChange={event => setDriverSearch(event.target.value)}
+   title="Online driver comparisons coming soon"
+/>
+              </div>
+              <p id="pb-search-note" className="pb-search-note">Only cars and circuits with recorded personal bests are shown.</p>
+              {filteredRecords.length === 0 ? (
+                <div className="empty-state">
+                  <span>⏱</span>
+                  <h3>No lap records found</h3>
+                  <p>Add a lap record or change your filters.</p>
+                </div>
+              ) : (
+                <div className="record-list">
+                  {[...filteredRecords].sort((a, b) => {
+  const classOrder = ['GT3', 'GT2', 'GT4', 'Cup', 'TCX']
+
+  const rank = carClass => {
+    const index = classOrder.findIndex(
+      name => name.toLowerCase() === carClass.toLowerCase()
+    )
+    return index === -1 ? classOrder.length : index
+  }
+
+  return (
+    rank(a.carClass) - rank(b.carClass) ||
+    a.carClass.localeCompare(b.carClass) ||
+    a.track.localeCompare(b.track)
+  )
+}).map((record, index, sortedRecords) => (
+  <div key={record.id}>
+    {(index === 0 ||
+      sortedRecords[index - 1].carClass !== record.carClass) && (
+      <h2 className="class-heading">{record.carClass}</h2>
+    )}
+
+    <article className="lap-record">
+                      <div className="record-top">
+                        <div>
+                          <div className="eyebrow">{record.game}</div>
+                          <h3>{record.track}</h3>
+                          <p>{record.car} · {record.carClass}</p>
+                        </div>
+
+                        <div className="time-block">
+                          {pbIds.has(record.id) && (
+                            <span className="pb-badge">PERSONAL BEST</span>
+                          )}
+                          <strong>{record.lap}</strong>
+                        </div>
+                      </div>
+
+                      <div className="record-details">
+                        <span>{record.conditions}</span>
+                        <span>{record.session}</span>
+                        <span>{record.setupType} Setup</span>
+                        <span>{record.date.split('-').reverse().join('.')}</span>
+                        {record.ambient !== '' && (
+                          <span>Air: {record.ambient}°C</span>
+                        )}
+                        {record.trackTemp !== '' && (
+                          <span>Track: {record.trackTemp}°C</span>
+                        )}
+                      </div>
+
+                      {(record.sector1 || record.sector2 || record.sector3) && (
+                        <div className="sector-times">
+                          {[record.sector1, record.sector2, record.sector3].map(
+                            (value, index) => (
+                              <div key={index}>
+                                <small>SECTOR {index + 1}</small>
+                                <strong>{value || '—'}</strong>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      )}
+
+                      {record.notes && (
+                        <p className="record-notes">{record.notes}</p>
+                      )}
+
+                      <div className="record-actions">
+                        <button
+                          className="secondary-button"
+                          onClick={() => editRecord(record)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="delete-button"
+                          onClick={() => deleteRecord(record.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </article>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <p className="storage-notice">
+              Records are currently stored locally in this browser.
+            </p>
+          </>
+        ) : (
+          page === 'Setup Garage' && selectedSetup ? (
+  <section className="panel">
+    <button
+      className="secondary-button"
+      onClick={() => setSelectedSetup(null)}
+    >
+      Back to Setup Garage
+    </button>
+
+    <div className="setup-viewer-header">
+  <div className="setup-viewer-info">
+    <span className="setup-viewer-label">
+      ACC / SETUP VIEWER
+    </span>
+
+    <h2>
+      {selectedSetup.car === 'ford_mustang_gt3'
+        ? 'Ford Mustang GT3'
+        : selectedSetup.car?.replaceAll('_', ' ')}
+    </h2>
+
+    <p>{selectedSetup.name}</p>
+  </div>
+
+  <div className="setup-viewer-icon">⚙</div>
+</div>
+
+<div className="setup-tabs">
+  {[
+    'Tyres',
+    'Electronics',
+    'Fuel & Strategy',
+    'Mechanical Grip',
+    'Dampers',
+    'Aero'
+  ].map(tab => (
+    <button
+  key={tab}
+  className={
+    activeSetupTab === tab
+      ? 'primary-button'
+      : 'secondary-button'
+  }
+  onClick={() => setActiveSetupTab(tab)}
+>
+  {tab}
+</button>
+  ))}
+</div>
+{activeSetupTab === 'Mechanical Grip' && <MechanicalGripTab setup={selectedSetup.data} />}
+{activeSetupTab === 'Dampers' && <DampersTab setup={selectedSetup.data} />}
+{activeSetupTab === 'Aero' && <AeroTab setup={selectedSetup.data} />}
+{activeSetupTab === 'Fuel & Strategy' && (
+  <div className="setup-tyre-card">
+    <h3>FUEL & STRATEGY</h3>
+
+    {[
+      ['Fuel', 'fuel', ' L'],
+      ['Tyre Compound', 'tyreCompound', ''],
+      ['Tyre Set', 'tyreSet', ''],
+      ['Front Brake Pads', 'frontBrakePads', ''],
+      ['Rear Brake Pads', 'rearBrakePads', ''],
+      ['Fuel Per Lap', 'fuelPerLap', ' L']
+    ].map(([label, key, unit]) => (
+      <div className="setup-value-row" key={key}>
+        <span>{label}</span>
+        <strong>
+          {convertFuelStrategy(selectedSetup.data)?.[key] == null
+            ? 'Unverified'
+            : `${convertFuelStrategy(selectedSetup.data)[key]}${unit}`}
+        </strong>
+      </div>
+    ))}
+  </div>
+)}
+{activeSetupTab === 'Electronics' && (
+  <div className="setup-tyre-card">
+    <h3>ELECTRONICS</h3>
+
+    {[
+      ['Traction Control', 'tractionControl'],
+      ['ABS', 'abs'],
+      ['ECU Map', 'ecuMap'],
+      ['Telemetry Laps', 'telemetryLaps'],
+      ['Traction Control 2', 'tractionControl2']
+    ].map(([label, key]) => (
+      <div className="setup-value-row" key={key}>
+        <span>{label}</span>
+        <strong>
+          {convertElectronics(selectedSetup.data)?.[key] ?? 'Unverified'}
+        </strong>
+      </div>
+    ))}
+  </div>
+)}
+{activeSetupTab === 'Tyres' && (
+  <div className="setup-tyre-grid">
+    {[
+      ['LEFT FRONT', 'leftFront'],
+      ['RIGHT FRONT', 'rightFront'],
+      ['LEFT REAR', 'leftRear'],
+      ['RIGHT REAR', 'rightRear']
+    ].map(([label, corner]) => (
+      <div className="setup-tyre-card" key={corner}>
+        <h3>{label}</h3>
+
+        <div className="setup-value-row">
+          <span>Tyre Pressure</span>
+          <strong>
+            {convertTyres(selectedSetup.data)?.[corner]?.toFixed(1) ?? 'Unavailable'} PSI
+          </strong>
+        </div>
+        <div className="setup-value-row">
+  <span>Toe</span>
+  <strong>
+    {convertToe(selectedSetup.data)?.[corner] == null
+      ? 'Unverified'
+      : `${convertToe(selectedSetup.data)[corner].toFixed(2).replace('-', '−')}°`}
+  </strong>
+</div>
+        <div className="setup-value-row">
+  <span>Camber</span>
+  <strong>
+    {convertCamber(selectedSetup.data)?.[corner] == null
+      ? 'Unverified'
+      : `${convertCamber(selectedSetup.data)[corner].toFixed(1).replace('-', '−')}°`}
+  </strong>
+</div>
+{(corner === 'leftFront' || corner === 'rightFront') && (
+  <div className="setup-value-row">
+    <span>Caster</span>
+    <strong>
+      {convertCaster(selectedSetup.data)?.[corner] == null
+        ? 'Unverified'
+        : `${convertCaster(selectedSetup.data)[corner].toFixed(1)}°`}
+    </strong>
+  </div>
+)}
+      </div>
+    ))}
+  </div>
+)}
+  </section>
+) : page === 'Setup Garage' ? (
+  <section className="panel setup-selection">
+    <div className="panel-heading">
+      <h2>ACC / SETUP VIEWER</h2>
+    </div>
+
+    <div className="setup-upload-area">
+      <h3>Upload Setup Pack</h3>
+      <p>Upload your ZIP or JSON setup files.</p>
+
+      <input
+        type="file"
+        accept=".zip,.json"
+        id="setup-upload"
+        onChange={uploadSetupPack}
+        hidden
+      />
+
+      <button
+        className="primary-button"
+        disabled={setupUploading}
+        onClick={() => document.getElementById('setup-upload').click()}
+      >
+        Browse Files
+      </button>
+    </div>
+
+    <div className="setup-packs-heading">
+      <h3>Uploaded Setup Packs</h3>
+      <button type="button" className="delete-button" disabled={!setupPacks.length || setupUploading}
+        onClick={() => { setSetupPacks([]); setSelectedSetup(null); setActiveSetupTab('Tyres') }}>
+        Clear All
+      </button>
+    </div>
+
+    {setupPacks.length === 0 ? (
+  <div className="empty-state">
+    <h3>No setup packs uploaded</h3>
+    <p>Upload your first setup pack to get started.</p>
+  </div>
+) : (
+  <div className="record-list">
+    {setupPacks.map(pack => (
+      <article className="lap-record" key={pack.id}>
+        <div className="record-top">
+          <div>
+            <h3>{pack.name}</h3>
+            <p>{pack.files.length} setup files</p>
+          </div>
+        </div>
+
+        {pack.files.map(filename => (
+  <div className="setup-file-row" key={filename}>
+    <span>{filename.split('/').pop()}</span>
+
+    <div className="setup-file-actions">
+      <button type="button" className="secondary-button" onClick={() => viewSetup(pack, filename)}>
+        View Setup
+      </button>
+      <button type="button" className="delete-button setup-remove-file"
+        aria-label={`Remove ${filename.split('/').pop()}`} title="Remove setup"
+        onClick={() => setSetupPacks(previous => previous.map(item => item.id === pack.id
+          ? { ...item, files: item.files.filter(file => file !== filename) } : item
+        ).filter(item => item.files.length > 0))}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+))}
+      </article>
+    ))}
+  </div>
+)}
+  </section>
+) : (
+  <section className="welcome">
+            <h2>{page}</h2>
+            <p>This feature is currently under development.</p>
+            <button
+              className="primary-button"
+              onClick={() => navigate('Dashboard')}
+            >
+              Back to dashboard
+            </button>
+          </section>
+        ))}
+      </main>
+    </div>
+  )
+}
+
+export default App
