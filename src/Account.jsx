@@ -1,3 +1,4 @@
+import {notify} from './Notifications'
 import {validateBackup} from './Backup'
 import {useCloud} from './Cloud'
 import { useEffect, useRef, useState } from 'react'
@@ -45,6 +46,8 @@ export default function Account() {
     return ()=>{active=false;subscription.unsubscribe()}
   },[])
   useEffect(()=>{if(restoreFile)restoreSection.current?.scrollIntoView({behavior:'smooth',block:'end'})},[restoreFile])
+  useEffect(()=>{if(error)notify(error,'error')},[error])
+  useEffect(()=>{if(message&&message!=='Backup restored.')notify(message);else if(message==='Backup restored.'&&!cloud.pending&&!cloud.failed)notify('Backup restored successfully.')},[message,cloud.pending,cloud.failed])
   function changeMode(next){setMode(next);setMessage('');setError('');setPassword('')}
   async function submit(e){
     e.preventDefault();setBusy(true);setError('');setMessage('')

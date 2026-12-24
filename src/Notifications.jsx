@@ -1,0 +1,5 @@
+import {useEffect,useState} from 'react'
+import {createPortal} from 'react-dom'
+import './Notifications.css'
+export function notify(message,type='success'){window.dispatchEvent(new CustomEvent('exo-notification',{detail:{message,type}}))}
+export function Notifications(){const [items,S]=useState([]);useEffect(()=>{let id=0;const timers=new Set();const receive=e=>{const item={...e.detail,id:++id};S(old=>[...old.slice(-3),item]);if(item.type==='success'){const timer=setTimeout(()=>{S(old=>old.filter(x=>x.id!==item.id));timers.delete(timer)},3000);timers.add(timer)}};window.addEventListener('exo-notification',receive);return()=>{window.removeEventListener('exo-notification',receive);timers.forEach(clearTimeout)}},[]);return createPortal(<div className="exo-notifications">{items.map(x=><div key={x.id} className={'exo-notice '+x.type} role={x.type==='success'?'status':'alert'}><span aria-hidden="true">{x.type==='success'?'✓':'!'}</span><div>{x.message}</div><button type="button" aria-label="Dismiss notification" onClick={()=>S(old=>old.filter(y=>y.id!==x.id))}>×</button></div>)}</div>,document.body)}
