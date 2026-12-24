@@ -1,3 +1,4 @@
+import {validateBackup} from './Backup'
 import {useCloud} from './Cloud'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
@@ -15,6 +16,21 @@ export default function Account() {
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
+  const [restoreFile,setRestoreFile]=useState(null)
+  const [deleting,setDeleting]=useState(false)
+  const [confirmation,setConfirmation]=useState('')
+  const [deletePassword,setDeletePassword]=useState('')
+  async function deleteAccount(e){
+    e.preventDefault();if(busy||cloud.pending||cloud.failed||confirmation!=='DELETE'||!deletePassword||session?.user.id!==cloud.id)return;
+    setBusy(true);setError('');setMessage('');
+    try{
+      const {data,error}=await supabase.functions.invoke('delete-account',{body:{confirmation,password:deletePassword}});
+      if(error){let detail;try{detail=await error.context.json()}catch{};throw Error(detail?.message||'Unable to delete account. Please try again.')}
+      if(data?.message!=='Account deleted successfully.')throw Error('Deletion could not be confirmed.');
+      for(const k of Object.keys(localStorage)){if(k.startsWith(`exo-cloud:${session.user.id}:`))localStorage.removeItem(k)}
+      await supabase.auth.signOut({scope:'local'});setDeleting(false);setOpen(false);
+    }catch(err){setError(err.message)}finally{setDeletePassword('');setConfirmation('');setBusy(false)}
+  }
   useEffect(()=>{
     let active=true
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{
@@ -45,11 +61,12 @@ export default function Account() {
   async function restore(e){
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     setError('');setMessage('');setBusy(true);
-    try{if(file.size>10*1024*1024)throw Error('Backup exceeds 10 MB.');const raw=JSON.parse(await file.text());if(cloud.restoreBackup(raw))setMessage('Backup merged. Check the save status before closing the app.');}catch(err){setError(err.message||'Invalid backup.');}finally{setBusy(false)}
+    try{if(file.size>10*1024*1024)throw Error();const raw=JSON.parse(await file.text());validateBackup(raw);setRestoreFile(raw)}catch{setError('Invalid backup file. Please select a valid ExOPITWALL backup. Your saved records have not been changed.')}finally{setBusy(false)}
   }
+  function confirmRestore(){setError('');setMessage('');try{if(cloud.restoreBackup(restoreFile))setMessage('Backup restored.');}catch(err){setError(err.message)}finally{setRestoreFile(null)}}
   async function logout(){setBusy(true);setError('');try{const {error}=await supabase.auth.signOut();if(error)throw error;changeMode('login');setOpen(false)}catch(err){setError(err.message)}finally{setBusy(false)}}
   return <div className="account-status">
-    <button className="profile account-trigger" disabled={!ready} onClick={()=>{setOpen(true);setError('');setMessage('')}}>{!ready?'CONNECTING…':session?'MY ACCOUNT':'SIGN IN / REGISTER'}</button>
+    <button className="profile account-trigger" disabled={!ready} onClick={()=>{setOpen(true);setError('');setMessage('');setDeleting(false);setRestoreFile(null);setDeletePassword('');setConfirmation('')}}>{!ready?'CONNECTING…':session?'MY ACCOUNT':'SIGN IN / REGISTER'}</button>
     <div role="status" className={cloud.failed?'sync-error':'sync-caption'}>{cloud.id&&!cloud.failed&&!cloud.pending&&['Online records loaded','Saved online'].includes(cloud.syncStatus)&&<span className="sync-tick" aria-hidden="true">✓ </span>}{cloud.syncStatus}{cloud.pending>0?` (${cloud.pending} pending)`:''}</div>
     {open&&<div className="account-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy&&mode!=='update')setOpen(false)}}>
       <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-heading">
@@ -62,7 +79,9 @@ export default function Account() {
           <button className="account-primary" disabled={busy}>{busy?'Please wait…':mode==='register'?'Create account':mode==='reset'?'Send recovery email':mode==='update'?'Save new password':'Sign in'}</button>
         </form>}
         {mode!=='update'&&<section className="account-backup"><h3>Backup &amp; Restore</h3><p className="account-note">Download a backup of your saved records or restore an existing backup.</p><button type="button" className="account-primary" disabled={busy} onClick={cloud.exportData}>Download Backup</button><button type="button" className="account-secondary" disabled={busy||cloud.failed||cloud.pending>0} onClick={()=>backupInput.current?.click()}>Restore Backup</button><input ref={backupInput} type="file" hidden accept=".json,application/json" disabled={busy||cloud.failed||cloud.pending>0} onChange={restore}/><p className="account-note account-backup-hint">Restoring a backup keeps your fastest lap times and prevents duplicate records. Keep backups private.</p></section>}
-        {error&&<p role="alert" className="account-error">{error}</p>}{message&&<p role="status">{message}</p>}
+        {restoreFile&&<section className="account-confirm"><h3>Restore Backup?</h3><p className="account-note">Missing records will be restored. Your fastest lap times will be kept.</p><button className="account-primary" disabled={busy||cloud.pending>0||cloud.failed} onClick={confirmRestore}>Restore Backup</button><button className="account-secondary" onClick={()=>setRestoreFile(null)}>Cancel</button></section>}
+        {session&&mode!=='update'&&<section className="account-backup"><button className="account-danger" disabled={busy||cloud.pending>0||cloud.failed} onClick={()=>{setDeleting(true);setError('');setMessage('')}}>Delete Account</button>{deleting&&<form className="account-confirm" onSubmit={deleteAccount}><h3>Delete your account?</h3><p className="account-note">This permanently deletes your account and online driver records. Download a backup first if you want to keep them.</p><label>Current password<input type="password" required autoComplete="current-password" value={deletePassword} onChange={e=>setDeletePassword(e.target.value)}/></label><label>Type DELETE to confirm<input required autoComplete="off" value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label><button className="account-danger" disabled={busy||cloud.pending>0||cloud.failed||confirmation!=='DELETE'||!deletePassword}>{busy?'Please wait…':'Permanently Delete Account'}</button><button type="button" className="account-secondary" disabled={busy} onClick={()=>{setDeleting(false);setDeletePassword('');setConfirmation('');setError('')}}>Cancel</button></form>}</section>}
+        {error&&<p role="alert" className="account-error">{error}</p>}{message&&<p role="status" className="account-success">{message==='Backup restored.'?(cloud.failed?'Restore needs attention. Check the save status.':cloud.pending?'Saving restored records…':'Backup restored successfully.'):message}</p>}
         {!session&&mode!=='update'&&<div className="account-links">{mode!=='login'&&<button disabled={busy} onClick={()=>changeMode('login')}>Back to sign in</button>}{mode==='login'&&<><button disabled={busy} onClick={()=>changeMode('register')}>Create an account</button><button disabled={busy} onClick={()=>changeMode('reset')}>Forgot password?</button></>}</div>}
       </section>
     </div>}
