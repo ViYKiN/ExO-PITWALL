@@ -1,0 +1,34 @@
+.account-trigger.profile{display:inline-flex;align-items:center;justify-content:center;background:#1a1e25;cursor:pointer;white-space:nowrap;color:#00d4ff;border-color:#285364;letter-spacing:.5px}
+.account-overlay{position:fixed;inset:0;z-index:10000;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.account-dialog{width:min(100%,440px);max-height:90vh;overflow:auto;background:#1a1e25;border:1px solid #35414c;border-radius:12px;padding:24px;color:#eef2f7;box-shadow:0 12px 48px #0008}
+.account-top{display:flex;align-items:center;justify-content:space-between}.account-top button,.account-links button{background:none;border:0;color:#00d4ff;cursor:pointer;padding:8px}.account-top button{font-size:24px}.account-dialog h2{margin:12px 0}.account-note{color:#aab4c2;font-size:13px;line-height:1.5}.account-dialog form{display:grid;gap:16px;margin-top:20px}.account-dialog label{display:grid;gap:6px;font-size:13px}.account-dialog input{width:100%;box-sizing:border-box;background:#101216;border:1px solid #414b59;border-radius:6px;padding:12px;color:#fff;font:inherit}.account-primary{width:100%;padding:12px;background:#00d4ff;color:#101216;border:0;border-radius:6px;font-weight:700;cursor:pointer}.account-links{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}.account-error{color:#ff9292}.account-email{overflow-wrap:anywhere}.account-dialog button:disabled{opacity:.5;cursor:default}@media(max-width:600px){.account-trigger.profile{font-size:10px;padding:8px;white-space:normal}.account-dialog{padding:18px}}
+
+.account-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  position: relative;
+}
+
+.account-status > .sync-caption,
+.account-status > .sync-error {
+  position: static !important;
+  inset: auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  font-size: 11px;
+  text-align: right;
+  color: #8b95a5;
+}
+
+.account-status > .sync-error {
+  color: #ff9292;
+  max-width: 260px;
+}
+
+.account-status .sync-tick {
+  color: #36d399;
+}

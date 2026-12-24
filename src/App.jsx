@@ -1,3 +1,6 @@
+import { CloudRoot, useCloudRecords, useCloud } from './Cloud'
+import Account from './Account'
+import {Journal,Strategy,Performance,Hardware,Team,Feedback,PBBackup} from './V5'
 import { useState, useEffect } from 'react'
 import JSZip from 'jszip'
 import {
@@ -16,11 +19,10 @@ import './App.css'
 
 const sections = [
   { icon: '⏱', name: 'Personal Bests', description: 'Record and track your fastest laps' },
+  { icon: '⛽', name: 'Race Strategy', description: 'Calculate fuel, tyres and pit stops' },
   { icon: '🔧', name: 'Setup Garage', description: 'Import, store and compare setups' },
   { icon: '📖', name: 'Driver Journal', description: 'Log your sessions and feedback' },
   { icon: '📊', name: 'Performance', description: 'Track your driving improvements' },
-  { icon: '⛽', name: 'Race Strategy', description: 'Calculate fuel, tyres and pit stops' },
-  { icon: '🏆', name: 'Championships', description: 'Track your championship results' },
   { icon: '⚙️', name: 'Hardware', description: 'Manage your sim racing equipment' },
   { icon: '👥', name: 'Team Hub', description: 'Connect with your teammates' },
 ]
@@ -167,7 +169,9 @@ function App() {
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [page, setPage] = useState('Dashboard')
-  const [records, setRecords] = useState(loadRecords)
+  const [records, setRecords] = useCloudRecords(storageKey)
+  const {id: cloudUser} = useCloud()
+  const [journalRecords] = useCloudRecords("exo-journal-v1")
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
   const [showForm, setShowForm] = useState(false)
@@ -254,8 +258,7 @@ chronologicalRecords.forEach(record => {
 
   function persistRecords(nextRecords) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(nextRecords))
-      setRecords(nextRecords)
+      if (!setRecords(nextRecords)) throw new Error("Save blocked")
       return true
     } catch {
       setError('Unable to save. Your browser storage may be full or unavailable.')
@@ -488,19 +491,19 @@ const nextRecords = [
           ))}
         </nav>
 
-        <div className="sidebar-footer">
-          DEVELOPMENT BUILD
-          <small>Version 0.2.0</small>
-        </div>
+        <div className="sidebar-bottom"><button type="button" className="feedback-button" onClick={()=>navigate("Feedback")}><span aria-hidden="true">▤</span> Send Feedback</button><div className="sidebar-footer">
+          V5 DEVELOPMENT BUILD
+          <small>V5 preview</small>
+        </div></div>
       </aside>
 
       <main className="main">
         <header>
           <div>
             <div className="eyebrow">SIM RACING MANAGEMENT</div>
-            <h1>{page}</h1>
+            <h1>{page}</h1><p>{sections.find(s=>s.name===page)?.description||"Your racing workspace"}</p>
           </div>
-          <div className="profile">LOCAL DRIVER</div>
+          <Account />
         </header>
 
         {page === 'Dashboard' ? (
@@ -514,9 +517,9 @@ const nextRecords = [
             <div className="stats">
               {[
                 ['Personal Bests', bests.size],
-                ['Saved Setups', 0],
-                ['Sessions Logged', 0],
-                ['Championships', 0],
+                ['Uploaded Setups', setupPacks.reduce((n, pack) => n + pack.files.length, 0)],
+                ['Sessions Logged', journalRecords.length],
+                ['Championships', '—'],
               ].map(([label, value]) => (
                 <div className="stat" key={label}>
                   <p>{label}</p>
@@ -543,7 +546,7 @@ const nextRecords = [
             </div>
           </>
         ) : page === 'Personal Bests' ? (
-          <>
+          <><PBBackup records={records} persist={persistRecords}/>
             <section className="welcome">
               <div className="eyebrow">DRIVER PERFORMANCE</div>
               <h2>Personal Bests</h2>
@@ -1099,7 +1102,7 @@ const nextRecords = [
             </section>
 
             <p className="storage-notice">
-              Records are currently stored locally in this browser.
+              {cloudUser ? "Records sync to your account when online. Check sync status above." : "Records are stored locally in this browser."}
             </p>
           </>
         ) : (
@@ -1322,7 +1325,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : (
+) : page === 'Race Strategy' ? <Strategy/> : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <Team/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
             <p>This feature is currently under development.</p>
@@ -1339,4 +1342,4 @@ const nextRecords = [
   )
 }
 
-export default App
+export default function CloudApp(){return <CloudRoot><App/></CloudRoot>}
