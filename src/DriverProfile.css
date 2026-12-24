@@ -1,0 +1,4 @@
+.driver-profile-choice{display:grid;gap:6px;font-size:13px;min-width:0}
+.profile-choice-panel{margin-top:6px;display:grid;gap:6px;padding:8px;background:#15191f;border:1px solid #285364;border-radius:6px}
+.profile-choice-panel input[type=search]{font-size:13px;padding:10px 12px}
+.profile-choice-panel .profile-no-results{margin:0;padding:12px 10px;color:#aab4c2;font-size:12px;line-height:1.5}

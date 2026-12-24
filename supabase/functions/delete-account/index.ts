@@ -71,7 +71,13 @@ Deno.serve(async (req) => {
     ) {
       return respond("Password verification failed.", 403);
     }
+const avatar = await admin.storage
+  .from("driver-avatars")
+  .remove([`${user.id}/avatar.jpg`]);
 
+if (avatar.error) {
+  return respond("Unable to remove profile picture.", 500);
+}
     const result = await admin.auth.admin.deleteUser(user.id);
 
     if (result.error) {
