@@ -32,3 +32,6 @@
 .account-status .sync-tick {
   color: #36d399;
 }
+.account-backup{margin-top:20px;padding-top:16px;border-top:1px solid #35414c}.account-backup h3{margin:0}.account-restore{margin-top:12px}.account-restore input{font-size:12px}
+
+.account-secondary{width:100%;margin-top:10px;padding:12px;background:transparent;color:#eef2f7;border:1px solid #414b59;border-radius:6px;font:inherit;font-weight:700;cursor:pointer}.account-secondary:hover:not(:disabled){border-color:#00d4ff;color:#00d4ff}.account-backup-hint{font-size:12px;margin-bottom:0}.account-backup input[hidden]{display:none}
