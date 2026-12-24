@@ -1,0 +1,18 @@
+import {useEffect,useState} from 'react'
+import {supabase} from './supabase'
+import {games} from './simData'
+const platforms=['PS5','Xbox','PC']
+const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
+const countries=[]
+for(const a of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')for(const b of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){const code=a+b;const name=names.of(code);if(name&& !['ZZ','EU','UN','QO','XA','XB','AC','CP','DG','EA','IC','TA','XK'].includes(code))countries.push([code,name])}
+countries.push(['GB-ENG','England'],['GB-SCT','Scotland'],['GB-WLS','Wales'],['GB-NIR','Northern Ireland'])
+countries.sort((a,b)=>a[1].localeCompare(b[1]))
+const blank={driver_name:'',nationality:'',platforms:[],gamertags:{},primary_simulator:''}
+export default function DriverProfile({userId,onBusy}){
+ const [profile,setProfile]=useState(blank),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('')
+ useEffect(()=>{let active=true;supabase.from('driver_profiles').select('driver_name,nationality,platforms,gamertags,primary_simulator').eq('user_id',userId).maybeSingle().then(({data,error})=>{if(!active)return;if(error){setFailed(true);setError('Could not load your profile. Reopen this page to retry.')}else if(data)setProfile(data);setLoading(false)});return()=>{active=false}},[userId])
+ const change=(key,value)=>{setProfile(p=>({...p,[key]:value}));setNotice('');setError('')}
+ async function save(e){e.preventDefault();if(saving||failed)return;setSaving(true);onBusy(true);setNotice('');setError('');try{const {error}=await supabase.from('driver_profiles').upsert({...profile,driver_name:profile.driver_name.trim(),gamertags:Object.fromEntries(profile.platforms.map(p=>[p,(profile.gamertags[p]||'').trim()])),user_id:userId,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;setNotice('Profile saved.')}catch{setError('Could not save your profile. Please try again.')}finally{setSaving(false);onBusy(false)}}
+ if(loading)return <p className="account-note">Loading profile…</p>
+ return <form onSubmit={save}><fieldset disabled={saving||failed} className="driver-profile-fields"><label>Driver name<input maxLength={40} required value={profile.driver_name} onChange={e=>change('driver_name',e.target.value)}/></label><label>Nationality<select value={profile.nationality} onChange={e=>change('nationality',e.target.value)}><option value="">Select nationality</option>{countries.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label>Platforms</label><div className="profile-platforms">{platforms.map(p=><button key={p} type="button" aria-pressed={profile.platforms.includes(p)} onClick={()=>change('platforms',profile.platforms.includes(p)?profile.platforms.filter(x=>x!==p):[...profile.platforms,p])}>{p}</button>)}</div>{profile.platforms.map(p=><label key={p}>{p} Gamertag<input maxLength={80} value={profile.gamertags[p]||''} onChange={e=>change('gamertags',{...profile.gamertags,[p]:e.target.value})}/></label>)}<label>Primary simulator<select value={profile.primary_simulator} onChange={e=>change('primary_simulator',e.target.value)}><option value="">Select simulator</option>{Object.keys(games).map(g=><option key={g}>{g}</option>)}</select></label><p className="account-note">Your profile is private. Gamertags are optional for personal use.</p><button className="account-primary" disabled={saving}>{saving?'Saving…':'Save Profile'}</button></fieldset>{error&&<p role="alert" className="account-error">{error}</p>}{notice&&<p role="status" className="account-success">{notice}</p>}</form>
+}
