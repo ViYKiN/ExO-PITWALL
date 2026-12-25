@@ -1,3 +1,5 @@
+import {discordReturn} from './discordReturn'
+import {DiscordLinkCallback} from './DiscordLink'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -6,7 +8,7 @@ import {Notifications} from './Notifications'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    {discordReturn ? <DiscordLinkCallback /> : <App />}
     <Notifications />
   </StrictMode>,
 )

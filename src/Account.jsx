@@ -1,3 +1,4 @@
+import {readDiscordResult} from './discordReturn'
 import {notify} from './Notifications'
 import {validateBackup} from './Backup'
 import {useCloud} from './Cloud'
@@ -45,6 +46,13 @@ export default function Account() {
     })
     return ()=>{active=false;subscription.unsubscribe()}
   },[])
+  useEffect(()=>{
+    if(!session?.user.id||mode==='update')return
+    const result=readDiscordResult(session.user.id)
+    if(!result)return
+    setPage('profile');setOpen(true)
+    notify(result.message,result.type)
+  },[session?.user.id,mode])
   useEffect(()=>{if(restoreFile)restoreSection.current?.scrollIntoView({behavior:'smooth',block:'end'})},[restoreFile])
   useEffect(()=>{if(error)notify(error,'error')},[error])
   useEffect(()=>{if(message&&message!=='Backup restored.')notify(message);else if(message==='Backup restored.'&&!cloud.pending&&!cloud.failed)notify('Backup restored successfully.')},[message,cloud.pending,cloud.failed])
@@ -74,7 +82,7 @@ export default function Account() {
   function confirmRestore(){setError('');setMessage('');try{if(cloud.restoreBackup(restoreFile))setMessage('Backup restored.');}catch(err){setError(err.message)}finally{setRestoreFile(null)}}
   async function logout(){setBusy(true);setError('');try{const {error}=await supabase.auth.signOut();if(error)throw error;changeMode('login');setOpen(false)}catch(err){setError(err.message)}finally{setBusy(false)}}
   return <div className="account-status">
-    <button className="profile account-trigger" disabled={!ready} onClick={()=>{setOpen(true);setPage('home');setError('');setMessage('');setDeleting(false);setRestoreFile(null);setDeletePassword('');setConfirmation('')}}>{!ready?'CONNECTING…':session?'MY ACCOUNT':'SIGN IN / REGISTER'}</button>
+    <button className="profile account-trigger" disabled={!ready||busy} onClick={()=>{setOpen(true);setPage('home');setError('');setMessage('');setDeleting(false);setRestoreFile(null);setDeletePassword('');setConfirmation('')}}>{!ready?'CONNECTING…':session?'MY ACCOUNT':'SIGN IN / REGISTER'}</button>
     <div role="status" className={cloud.failed?'sync-error':'sync-caption'}>{cloud.id&&!cloud.failed&&!cloud.pending&&['Online records loaded','Saved online'].includes(cloud.syncStatus)&&<span className="sync-tick" aria-hidden="true">✓ </span>}{cloud.syncStatus}{cloud.pending>0?` (${cloud.pending} pending)`:''}</div>
     {open&&<div className="account-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy&&mode!=='update')setOpen(false)}}>
       <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-heading">
