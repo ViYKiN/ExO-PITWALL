@@ -215,6 +215,43 @@ Deno.serve(async (req) => {
     ];
   }
 
+  function queueEmbed(row: any, attempt: any, proofUrl: string, ticketUrl: string) {
+    const savedLink = typeof attempt.proof_video_url === "string" ? videoLink(attempt.proof_video_url) : null;
+    const isUpload = attempt.proof_kind === "attachment";
+    // Discord embeds do not support true horizontal rules. A full-width
+    // spacer field provides visible separation on both desktop and mobile.
+    const divider = () => ({name: "\u200b", value: "──────────────────────────", inline: false});
+    const clipField = isUpload ? {
+      name: "Link to clip",
+      value: "[Open uploaded video](" + proofUrl + ")\nPlay the video attached to the driver's Discord message.\n" +
+        text(attempt.proof_filename, 255) + " · " + Math.ceil(Number(attempt.proof_size) / 1024) + " KB",
+      inline: false,
+    } : {
+      name: "Link to clip",
+      value: savedLink
+        ? "[Watch submitted recording](" + savedLink + ")\nOpens the video directly on its original platform."
+        : "[Open submitted video message](" + proofUrl + ")\nView the recording link in the driver's message.",
+      inline: false,
+    };
+    return {
+      title: "Lap evidence received", color: 0x00d4ff,
+      description: "Awaiting staff review. This lap has not been verified.",
+      fields: [...lapFields(row), divider(), clipField, divider(),
+        ...(!isUpload && savedLink ? [{
+          name: "Link to original message",
+          value: "[View evidence message](" + proofUrl + ")\nJumps to the exact Discord message used to submit evidence.",
+          inline: false,
+        }, divider()] : []),
+        {
+          name: "Link to private ticket",
+          value: "[Open driver's verification ticket](" + ticketUrl + ")\nView the full conversation or ask the driver a question.",
+          inline: false,
+        }, divider()],
+      footer: {text: "ExO Engineer • " + row.reference + " • Evidence " + attempt.attempt_number},
+      timestamp: attempt.submitted_at,
+    };
+  }
+
   // On a retry, recover a previously delivered queue post before trying to
   // create another. Use the exact bot/queue/attempt marker, not a gamertag.
   async function recoverQueuePost(a: any, marker: string) {
@@ -277,6 +314,8 @@ Deno.serve(async (req) => {
         return await finish("Could not confirm evidence. Try again on the same message.");
 
       const proofUrl = `https://discord.com/channels/${guild}/${threadId}/${targetId}`;
+      const ticketUrl = `https://discord.com/channels/${guild}/${threadId}`;
+      const embed = queueEmbed(row, attempt, proofUrl, ticketUrl);
       if (!id(attempt.review_message_id)) {
         const claim = await db.rpc("claim_private_lap_evidence_delivery", {p_attempt_id: attempt.id});
         if (claim.error || !claim.data?.[0])
@@ -292,20 +331,10 @@ Deno.serve(async (req) => {
               throw new Error("Delivery lease expired");
             // Recheck privacy just before sending any driver information.
             if (!await validateQueue()) throw new Error("Queue privacy changed");
-            const savedLink = typeof attempt.proof_video_url === "string" ? videoLink(attempt.proof_video_url) : null;
-            const proofDetails = attempt.proof_kind === "attachment"
-              ? text(attempt.proof_filename, 255) + " · " + Math.ceil(Number(attempt.proof_size) / 1024) + " KB"
-              : savedLink ? "[Submitted recording](" + savedLink + ")" : "Video link provided in the evidence message";
             const nonce = row.reference + "-Q" + attempt.attempt_number;
             const posted = await discord(`/channels/${queue}/messages`, "POST", {
               nonce, enforce_nonce: true, allowed_mentions: { parse: [] },
-              embeds: [{
-                title: "Lap evidence received", color: 0x00d4ff,
-                description: "Awaiting staff review. This lap has not been verified.",
-                fields: [...lapFields(row),
-                  {name: "Evidence", value: proofDetails + "\n[Open evidence message](" + proofUrl + ")", inline: false}],
-                footer: {text: marker}, timestamp: attempt.submitted_at,
-              }],
+              embeds: [embed],
             });
             if (!posted.ok) throw new Error("Queue delivery failed");
             msg = await posted.json();
@@ -323,6 +352,28 @@ Deno.serve(async (req) => {
         }
       } else if (attempt.review_channel_id !== queue) {
         return await finish("Evidence saved. Contact staff to check the verification queue.");
+      } else {
+        // Reusing the command on an already submitted clip refreshes its
+        // existing queue entry. Never create another or alter its decision.
+        try {
+          if (!await validateQueue()) throw new Error("Queue privacy changed");
+          const path = `/channels/${queue}/messages/${attempt.review_message_id}`;
+          const existing = await discord(path);
+          if (!existing.ok) throw new Error("Queue message unavailable");
+          const savedMessage = await existing.json();
+          if (savedMessage.id !== attempt.review_message_id || savedMessage.channel_id !== queue ||
+              savedMessage.author?.id !== app ||
+              !savedMessage.embeds?.some((e: any) => e.footer?.text === embed.footer.text &&
+                e.title === "Lap evidence received") ||
+              savedMessage.components?.length)
+            throw new Error("Queue message no longer matches the original pending entry");
+          const refreshed = await discord(path, "PATCH", {
+            allowed_mentions: {parse: []}, embeds: [embed],
+          });
+          if (!refreshed.ok) throw new Error("Queue entry refresh failed");
+        } catch {
+          return await finish("Your evidence is already submitted. The existing staff queue entry could not be refreshed; please contact staff if needed.");
+        }
       }
 
       // The original instruction embed is inside the driver's private ticket.
