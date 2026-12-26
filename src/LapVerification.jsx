@@ -3,15 +3,15 @@ import { useCloud } from './Cloud'
 import { supabase } from './supabase'
 import './LapVerification.css'
 
-const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,submission_message_id,submission_guild_id,submission_channel_id,created_at,decision_reason'
+const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,submission_message_id,submission_guild_id,submission_channel_id,ticket_channel_id,ticket_ready_at,ticket_next_attempt_at,ticket_last_error,created_at,decision_reason'
 const openStatuses = ['awaiting_proof', 'pending_review']
 const labels = { awaiting_proof: 'Awaiting evidence', pending_review: 'Under review', approved: 'Verified lap', rejected: 'Rejected', cancelled: 'Cancelled', revoked: 'Verification revoked' }
 const normalize = value => String(value ?? '').trim().toLowerCase()
 const discordId = value => typeof value === 'string' && /^[1-9][0-9]{0,19}$/.test(value)
 const categoryMatches = (v, record) => v.game === record.game && normalize(v.car_class) === normalize(record.carClass) && normalize(v.track) === normalize(record.track) && v.conditions === record.conditions
 const lapMatches = (v, record) => categoryMatches(v, record) && normalize(v.car) === normalize(record.car) && Number(v.lap_ms) === Number(record.milliseconds)
-const messageUrl = v => [v.submission_guild_id, v.submission_channel_id, v.submission_message_id].every(discordId)
-  ? `https://discord.com/channels/${v.submission_guild_id}/${v.submission_channel_id}/${v.submission_message_id}` : null
+const messageUrl = v => v.ticket_ready_at && [v.submission_guild_id, v.ticket_channel_id].every(discordId)
+  ? `https://discord.com/channels/${v.submission_guild_id}/${v.ticket_channel_id}` : null
 
 async function invoke(body) {
   const {data, error} = await supabase.functions.invoke('lap-verification', {body})
@@ -102,11 +102,13 @@ function RequestStatus({request, verification, previous = false}) {
     </div>
     {request.status === 'awaiting_proof' && <>
       <p>{previousIdentity ? 'This request is linked to a different or disconnected Discord account. Cancel it to submit again.' :
-        url ? 'Your request has been posted in #lap-submissions. Keep the reference for your full, unedited lap video.' :
-        'Your request is saved but the Discord post has not been confirmed.'}</p>
+        url ? 'Your private verification ticket is ready. Only you and authorised staff can access it. Evidence submission controls are coming next.' :
+        request.ticket_last_error || (request.submission_message_id
+          ? 'Move this existing submission into a private ticket.'
+          : 'Your request is saved but the private ticket is not ready yet.')}</p>
       <div className="lap-verification-actions">
-        {url && <a className="secondary-button" href={url} target="_blank" rel="noopener noreferrer">Open Discord submission</a>}
-        {!url && !previousIdentity && <button type="button" className="secondary-button" disabled={verification.busy || verification.loading} onClick={() => act('retry')}>Retry Discord post</button>}
+        {url && <a className="secondary-button" href={url} target="_blank" rel="noopener noreferrer">Open Verification Ticket</a>}
+        {!url && !previousIdentity && <button type="button" className="secondary-button" disabled={verification.busy || verification.loading} onClick={() => act('retry')}>{request.submission_message_id && !request.ticket_channel_id ? 'Create Private Ticket' : 'Retry Ticket Creation'}</button>}
         <button type="button" className="secondary-button" disabled={verification.busy || verification.loading} onClick={() => act('cancel')}>Cancel request</button>
       </div>
     </>}
@@ -185,11 +187,11 @@ export function LapVerificationControls({record, verification}) {
         <ul>
           <li>Provide a full, continuous, unedited lap recording showing the lap time, simulator, circuit, car and conditions.</li>
           <li>The recording must show your saved gamertag and be your own valid lap, without cheating or falsified evidence.</li>
-          <li>Your driver name, platform and lap details will be posted in Discord. Your gamertag will be available for staff review. False submissions may result in suspension.</li>
+          <li>Your driver name, gamertag, platform and lap details will be available in your private Discord ticket for authorised staff. Approved lap details may be shared in #lap-approvals. False submissions may result in suspension.</li>
         </ul>
         <label className="lap-verification-consent">
           <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} disabled={verification.busy}/>
-          <span>I confirm this is my own valid lap, agree to these verification rules and consent to the Discord post.</span>
+          <span>I confirm this is my own valid lap, agree to these verification rules and consent to the private Discord ticket.</span>
         </label>
         {verification.pending > 0 && <p>Wait for your lap to finish saving online.</p>}
         {verification.failed && <p className="lap-verification-error">Resolve your cloud sync issue before submitting.</p>}
