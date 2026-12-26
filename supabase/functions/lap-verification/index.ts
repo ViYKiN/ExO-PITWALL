@@ -349,7 +349,7 @@ Deno.serve(async (req) => {
             nonce: row.reference + "-T", enforce_nonce: true, allowed_mentions: {parse: []},
             embeds: [{
               title: "Lap verification ticket", color: 0x00d4ff,
-              description: "Private ticket for this lap. Upload your full, unedited lap recording here. Staff will review it when the evidence submission controls are enabled.",
+              description: "Post one full, unedited lap video or a YouTube, Twitch or Streamable link here. Right-click your video message (or use its three-dot menu) → Apps → Submit Lap Evidence. Staff will review your recording.",
               fields: [
                 {name:"Driver",value:plain(row.driver_name),inline:true},
                 {name:"Lap time",value:plain(row.lap_time),inline:true},

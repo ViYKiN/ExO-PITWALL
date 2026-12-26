@@ -5,7 +5,7 @@
 .lap-verification-actions a { text-decoration: none; display: inline-flex; align-items: center; }
 .lap-verification-status { margin-bottom: 10px; }
 .lap-verification-ref { color: #aab3c1; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.lap-verification-badge { border: 1px solid #00d4ff48; background: #00d4ff12; color: #00d4ff; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: 700; }
+.lap-verification-badge { display: inline-flex; align-items: center; border: 1px solid #00d4ff48; background: #00d4ff12; color: #00d4ff; border-radius: 5px; padding: 6px 12px; font-size: 16px; font-weight: 800; letter-spacing: .7px; line-height: 1.3; text-transform: uppercase; }
 .lap-verification-badge[data-state="approved"] { color: #39e6a2; border-color: #39e6a240; background: #39e6a215; }
 .lap-verification-badge[data-state="rejected"], .lap-verification-badge[data-state="revoked"] { color: #ff817e; background: #ff817e12; border-color: #ff817e40; }
 .lap-verification-form { margin-top: 12px; padding: 16px; background: #11151b; border: 1px solid #303846; border-radius: 7px; }

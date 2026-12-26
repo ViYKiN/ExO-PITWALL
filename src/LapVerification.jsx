@@ -3,7 +3,7 @@ import { useCloud } from './Cloud'
 import { supabase } from './supabase'
 import './LapVerification.css'
 
-const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,submission_message_id,submission_guild_id,submission_channel_id,ticket_channel_id,ticket_ready_at,ticket_next_attempt_at,ticket_last_error,created_at,decision_reason'
+const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,review_message_id,submission_message_id,submission_guild_id,submission_channel_id,ticket_channel_id,ticket_ready_at,ticket_next_attempt_at,ticket_last_error,created_at,decision_reason'
 const openStatuses = ['awaiting_proof', 'pending_review']
 const labels = { awaiting_proof: 'Awaiting evidence', pending_review: 'Under review', approved: 'Verified lap', rejected: 'Rejected', cancelled: 'Cancelled', revoked: 'Verification revoked' }
 const normalize = value => String(value ?? '').trim().toLowerCase()
@@ -102,7 +102,7 @@ function RequestStatus({request, verification, previous = false}) {
     </div>
     {request.status === 'awaiting_proof' && <>
       <p>{previousIdentity ? 'This request is linked to a different or disconnected Discord account. Cancel it to submit again.' :
-        url ? 'Your private verification ticket is ready. Only you and authorised staff can access it. Evidence submission controls are coming next.' :
+        url ? 'Post your video or supported video link in your private ticket. Right-click your video message → Apps → Submit Lap Evidence.' :
         request.ticket_last_error || (request.submission_message_id
           ? 'Move this existing submission into a private ticket.'
           : 'Your request is saved but the private ticket is not ready yet.')}</p>
@@ -111,6 +111,12 @@ function RequestStatus({request, verification, previous = false}) {
         {!url && !previousIdentity && <button type="button" className="secondary-button" disabled={verification.busy || verification.loading} onClick={() => act('retry')}>{request.submission_message_id && !request.ticket_channel_id ? 'Create Private Ticket' : 'Retry Ticket Creation'}</button>}
         <button type="button" className="secondary-button" disabled={verification.busy || verification.loading} onClick={() => act('cancel')}>Cancel request</button>
       </div>
+    </>}
+    {request.status === 'pending_review' && <>
+      <p>{request.review_message_id
+        ? 'Your evidence has been submitted. Staff will review your lap in Discord.'
+        : 'Your evidence is saved. If the staff queue has not been notified, retry Submit Lap Evidence on the same message after two minutes.'}</p>
+      {url && !previousIdentity && <a className="secondary-button" href={url} target="_blank" rel="noopener noreferrer">Open Verification Ticket</a>}
     </>}
     {request.decision_reason && ['rejected', 'revoked'].includes(request.status) && <p>{request.decision_reason}</p>}
     {message && <p role="status">{message}</p>}
