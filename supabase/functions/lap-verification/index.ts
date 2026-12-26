@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
       if (found.error) return respond("Could not load your request. Try again.", 503);
       if (!found.data) return respond("Verification request not found.", 404);
       row = found.data;
-      if (row.status !== "awaiting_proof")
+      if (row.status !== "awaiting_proof" && !(body.action === "cancel" && row.status === "rejected"))
         return respond("This request is no longer awaiting proof.", 409);
       if (body.action === "cancel") {
         const cancelled = await admin.rpc("cancel_lap_verification_ticket", {

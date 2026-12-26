@@ -3,14 +3,14 @@ import { useCloud } from './Cloud'
 import { supabase } from './supabase'
 import './LapVerification.css'
 
-const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,review_message_id,submission_message_id,submission_guild_id,submission_channel_id,ticket_channel_id,ticket_ready_at,ticket_next_attempt_at,ticket_last_error,created_at,decision_reason'
-const openStatuses = ['awaiting_proof', 'pending_review']
+const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,reviewed_at,ticket_closed_at,review_message_id,submission_message_id,submission_guild_id,submission_channel_id,ticket_channel_id,ticket_ready_at,ticket_next_attempt_at,ticket_last_error,created_at,decision_reason'
+const openStatuses = ['awaiting_proof', 'pending_review', 'rejected']
 const labels = { awaiting_proof: 'Awaiting evidence', pending_review: 'Under review', approved: 'Verified lap', rejected: 'Rejected', cancelled: 'Cancelled', revoked: 'Verification revoked' }
 const normalize = value => String(value ?? '').trim().toLowerCase()
 const discordId = value => typeof value === 'string' && /^[1-9][0-9]{0,19}$/.test(value)
 const categoryMatches = (v, record) => v.game === record.game && normalize(v.car_class) === normalize(record.carClass) && normalize(v.track) === normalize(record.track) && v.conditions === record.conditions
 const lapMatches = (v, record) => categoryMatches(v, record) && normalize(v.car) === normalize(record.car) && Number(v.lap_ms) === Number(record.milliseconds)
-const messageUrl = v => v.ticket_ready_at && [v.submission_guild_id, v.ticket_channel_id].every(discordId)
+const messageUrl = v => v.ticket_ready_at && !v.ticket_closed_at && [v.submission_guild_id, v.ticket_channel_id].every(discordId)
   ? `https://discord.com/channels/${v.submission_guild_id}/${v.ticket_channel_id}` : null
 
 async function invoke(body) {
@@ -118,7 +118,16 @@ function RequestStatus({request, verification, previous = false}) {
         : 'Your evidence is saved. If the staff queue has not been notified, retry Submit Lap Evidence on the same message after two minutes.'}</p>
       {url && !previousIdentity && <a className="secondary-button" href={url} target="_blank" rel="noopener noreferrer">Open Verification Ticket</a>}
     </>}
-    {request.decision_reason && ['rejected', 'revoked'].includes(request.status) && <p>{request.decision_reason}</p>}
+    {request.status === 'rejected' && <>
+      <p><strong>Rejection reason:</strong> {request.decision_reason}</p>
+      <p>{previousIdentity ? 'Your Discord connection has changed. Cancel this request before submitting again.' : 'Your ticket remains open. Post a new recording and use Apps → Submit Lap Evidence on the new message, or ask staff about the decision in Discord.'}</p>
+      <div className="lap-verification-actions">
+        {url && !previousIdentity && <a className="secondary-button" href={url} target="_blank" rel="noopener noreferrer">Open Verification Ticket</a>}
+        <button type="button" className="secondary-button" disabled={verification.busy || verification.loading} onClick={() => act('cancel')}>Cancel request</button>
+      </div>
+    </>}
+    {request.status === 'approved' && <p>{request.ticket_closed_at ? 'Your lap has been verified by Pitwall staff. Your evidence ticket has been archived.' : 'Your lap has been verified by Pitwall staff. Your evidence ticket is being archived.'}</p>}
+    {request.decision_reason && request.status === 'revoked' && <p>{request.decision_reason}</p>}
     {message && <p role="status">{message}</p>}
     {error && <p className="lap-verification-error" role="alert">{error}</p>}
   </div>
