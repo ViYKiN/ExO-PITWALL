@@ -146,6 +146,18 @@ Deno.serve(async (req) => {
         configured = true;
       }
       await checkJob(job);
+      // An approved lap must belong to BOTH the current website account and its
+      // currently linked Discord identity. No approval is inferred from a PB,
+      // a pending review, a rejected clip or a previous owner's Discord link.
+      let eligible = false;
+      if (job.desired_linked) {
+        const result = await db.rpc("discord_role_verification_eligible", {
+          p_discord_id: job.discord_user_id,
+        });
+        if (result.error || typeof result.data !== "boolean")
+          throw new Error("Could not confirm approved lap eligibility");
+        eligible = result.data;
+      }
       const path = "/guilds/" + guild + "/members/" + job.discord_user_id;
       let target: any = null;
       try { target = await discord(path); }
@@ -161,10 +173,17 @@ Deno.serve(async (req) => {
         if (target.user.bot) throw new Error("Bot accounts cannot receive driver roles");
 
         if (job.desired_linked) {
+          // Remove outdated verification independently of membership roles.
+          // Retain Verified Driver if another approved lap still qualifies.
+          if (target.roles.includes(verified) && (!eligible || target.pending === true)) {
+            await checkJob(job);
+            await discord(path + "/roles/" + verified, "DELETE");
+            summary.rolesRemoved++;
+          }
           if (target.pending === true) {
             status = "waiting_for_rules"; delay = 120;
           } else {
-            for (const roleId of [community, memberRole]) {
+            for (const roleId of [community, memberRole, ...(eligible ? [verified] : [])]) {
               if (target.roles.includes(roleId)) continue;
               await checkJob(job);
               await discord(path + "/roles/" + roleId, "PUT");
@@ -194,7 +213,8 @@ Deno.serve(async (req) => {
         if (!(err instanceof DiscordFailure) && ![
           "Invalid queued account", "Bot token does not match the application",
           "Could not read bot roles", "Bot must have Manage Roles without Administrator",
-          "Could not confirm the queued role change", "Discord returned an invalid member",
+          "Could not confirm the queued role change", "Could not confirm approved lap eligibility",
+          "Discord returned an invalid member",
           "Bot accounts cannot receive driver roles",
           "Check the Community Member role and its position",
           "Check the Pitwall Member role and its position",
