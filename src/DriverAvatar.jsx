@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {supabase} from './supabase'
 import {notify} from './Notifications'
+import {useCloud} from './Cloud'
 import './DriverAvatar.css'
 
 const bucket = 'driver-avatars'
@@ -36,6 +37,7 @@ async function prepareImage(file) {
 }
 
 export default function DriverAvatar({userId, driverName, disabled, onBusy}) {
+  const uploadRestricted=useCloud()?.restrictions?.some(r=>r.feature==='avatar'||r.feature==='full')
   const [picture, setPicture] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -101,7 +103,7 @@ export default function DriverAvatar({userId, driverName, disabled, onBusy}) {
   async function upload(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
+    if (!file || uploadRestricted) return
     await perform('Saving picture…', async () => {
       const blob = await prepareImage(file)
       const {error} = await storage.upload(path, blob, {upsert: true, contentType: 'image/jpeg', cacheControl: '0'})
@@ -136,11 +138,12 @@ export default function DriverAvatar({userId, driverName, disabled, onBusy}) {
     </div>
     <div className="driver-avatar-controls">
       <strong>Profile picture</strong>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={unavailable} onChange={upload}/>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={unavailable||uploadRestricted} onChange={upload}/>
       <div className="driver-avatar-buttons">
-        <button type="button" className="driver-avatar-upload" disabled={unavailable} onClick={() => input.current?.click()}>{picture ? 'Change picture' : 'Upload picture'}</button>
+        <button type="button" className="driver-avatar-upload" disabled={unavailable||uploadRestricted} onClick={() => input.current?.click()}>{picture ? 'Change picture' : 'Upload picture'}</button>
         {picture && <button type="button" className="driver-avatar-remove" disabled={unavailable} onClick={remove}>Remove</button>}
       </div>
+      {uploadRestricted&&<p className="account-error">Profile picture uploads are restricted on your account.</p>}
       <p className="account-note">{loading ? 'Loading picture…' : operation || 'JPG, PNG or WebP. Cropped and saved automatically.'}</p>
     </div>
     <div className="driver-avatar-rules">

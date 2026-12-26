@@ -28,7 +28,8 @@ async function invoke(body) {
 
 // One shared read for the page, not one set of queries for every personal best.
 export function useLapVerification(enabled) {
-  const {id, pending, failed} = useCloud()
+  const {id, pending, failed, restrictions} = useCloud()
+  const submitRestricted=restrictions?.some(r=>r.feature==='verification'||r.feature==='full')===true
   const thresholdList = useThresholdList(enabled)
   const [info, setInfo] = useState({profile: null, link: null, requests: []})
   const [loading, setLoading] = useState(false)
@@ -66,6 +67,7 @@ export function useLapVerification(enabled) {
   }, [enabled, id, refresh])
 
   async function perform(body) {
+    if (body.action==='submit' && submitRestricted) throw new Error('Your account is restricted from submitting lap verification requests.')
     if (locked.current) throw new Error('Please wait for the current request.')
     locked.current = true
     setBusy(true)
@@ -78,7 +80,7 @@ export function useLapVerification(enabled) {
     }
   }
 
-  return {id, pending, failed, ...info, loading, loadError, busy, refresh, perform, thresholdList}
+  return {id, pending, failed, submitRestricted, ...info, loading, loadError, busy, refresh, perform, thresholdList}
 }
 
 function RequestStatus({request, verification, previous = false}) {
@@ -154,7 +156,7 @@ export function LapVerificationControls({record, verification}) {
   const previous = Boolean(current && (!lapMatches(current, record) || !sameIdentity(current)))
   const threshold = classifyLapThreshold(record, verification.thresholdList.rows)
   const requiresVerification = threshold.state === 'required'
-  const canSubmit = requiresVerification && !verification.thresholdList.loading && !verification.thresholdList.error && verification.id && verification.link && profile?.driver_name?.trim() && options.length > 0 &&
+  const canSubmit = !verification.submitRestricted && requiresVerification && !verification.thresholdList.loading && !verification.thresholdList.error && verification.id && verification.link && profile?.driver_name?.trim() && options.length > 0 &&
     !verification.failed && !verification.pending && !verification.loading && !verification.loadError && !verification.busy
 
   async function submit(event) {
@@ -186,6 +188,7 @@ export function LapVerificationControls({record, verification}) {
 
   return <div className="lap-verification">
     {current && <RequestStatus key={current.id} request={current} verification={verification} previous={previous}/>}
+    {showRequest && verification.submitRestricted && <p className="lap-verification-error">New lap verification requests are restricted on your account.</p>}
     {showRequirement && <div className="lap-threshold-status">
       {verification.thresholdList.error ? <p className="lap-verification-error" role="alert">{verification.thresholdList.error} <button type="button" className="secondary-button" onClick={verification.thresholdList.refresh}>Refresh</button></p> :
       verification.thresholdList.loading || verification.thresholdList.rows === null ? <p>Checking verification requirement…</p> :

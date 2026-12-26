@@ -1,4 +1,5 @@
 import {ThresholdManagement} from './ThresholdManagement'
+import DriverManagement from './DriverManagement'
 import './AdminPanel.css'
 
 // Only tools with an implemented permission check are registered here.
@@ -11,6 +12,10 @@ const categories = [
         allowed: staff => staff.allowed, render: staff => <ThresholdManagement staff={staff}/>}
     ],
   },
+  {name:'Driver Management',tools:[
+    {id:'drivers',title:'Driver Directory',description:'View driver profiles, verification history and manage restrictions.',icon:'♟',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="drivers"/>},
+    {id:'driver-activity',title:'Staff Activity Log',description:'Review website restriction actions and reasons.',icon:'≡',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="activity"/>}
+  ]},
 ]
 
 export default function AdminPanel({staff, selected, onSelect}) {

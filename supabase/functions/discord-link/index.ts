@@ -53,6 +53,9 @@ Deno.serve(async (req) => {
     });
     const { data: { user }, error: authError } = await admin.auth.getUser(bearer.slice(7));
     if (authError || !user) return respond("Please sign in again.", 401);
+    const suspended = await admin.rpc("driver_is_restricted", {p_user_id:user.id,p_feature:"full"});
+    if (suspended.error || typeof suspended.data !== "boolean") return respond("Could not check account access.", 503);
+    if (suspended.data) return respond("Your ExOPITWALL account is suspended.", 403);
 
     if (Number(req.headers.get("content-length") || 0) > 8192) return respond("Request is too large.", 413);
     const raw = await req.text();

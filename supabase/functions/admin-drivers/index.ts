@@ -1,0 +1,125 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// V5 development only. Browser sessions are authenticated server-side.
+const origin = "http://localhost:5174";
+const headers = {
+  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region, x-supabase-api-version",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+  "Vary": "Origin",
+};
+const reply = (message: string, status = 200, extra: Record<string, unknown> = {}) =>
+  new Response(JSON.stringify({message,...extra}), {status,headers});
+const env = (key: string) => Deno.env.get(key)?.trim() || "";
+const snowflake = (v: unknown): v is string => typeof v==="string" && /^[1-9]\d{0,19}$/.test(v);
+const uuid = (v: unknown): v is string => typeof v==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const clean = (v: unknown, max=100) => typeof v==="string"?v.replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,max):"";
+const roleNames = ["Pitwall Founder","Pitwall Admin","Pitwall Staff"];
+const features = ["leaderboards","verification","avatar","full"];
+const validPage = (p: unknown) => typeof p==="number" && Number.isInteger(p) && p>=1 && p<=100000 ? p : 1;
+const safeErrors = new Set(["Invalid restriction details.","Driver no longer exists.","An active restriction already exists for one of the selected features."]);
+
+Deno.serve(async req=>{
+  if(req.headers.get("Origin")!==origin)return reply("Request origin not allowed.",403);
+  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+  if(req.method!=="POST")return reply("Method not allowed.",405);
+  try{
+    const bearer=req.headers.get("Authorization");
+    if(!bearer?.startsWith("Bearer ")||bearer.length<20)return reply("Please sign in.",401);
+    const guild=env("DISCORD_GUILD_ID"),token=env("DISCORD_BOT_TOKEN");
+    const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY");
+    if(!url||!key||!token||!snowflake(guild))return reply("Driver Management is not configured.",503);
+    const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(12000)})}});
+    const auth=await db.auth.getUser(bearer.slice(7));
+    const user=auth.data.user;
+    if(auth.error||!user)return reply("Please sign in again.",401);
+    const suspended=await db.rpc("driver_is_restricted",{p_user_id:user.id,p_feature:"full"});
+    if(suspended.error||typeof suspended.data!=="boolean")return reply("Could not confirm account access.",503);
+    if(suspended.data)return reply("Your account is suspended.",403);
+    const contentLength=Number(req.headers.get("content-length")||0);
+    if(contentLength>8192)return reply("Request is too large.",413);
+    const raw=await req.text();
+    if(raw.length>8192)return reply("Request is too large.",413);
+    let b:any;
+    try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift"].includes(b.action))return reply("Invalid request.",400);
+
+    // Read live Discord membership/roles on EVERY call. No browser supplied
+    // permission, role or staff identity is trusted.
+    async function discord(path:string, allowAbsent=false){
+      const response=await fetch("https://discord.com/api/v10"+path,{headers:{Authorization:"Bot "+token},redirect:"error",signal:AbortSignal.timeout(10000)});
+      if(response.status===404&&allowAbsent)return null;
+      if(!response.ok)throw new Error("Discord access check failed.");
+      return await response.json();
+    }
+    const actorLink=await db.from("discord_links").select("discord_user_id").eq("user_id",user.id).maybeSingle();
+    if(actorLink.error)return reply("Could not check staff access.",503);
+    const actorId=actorLink.data?.discord_user_id;
+    if(!snowflake(actorId))return reply("Staff access required.",403);
+    const [guildRoles,member]=await Promise.all([discord("/guilds/"+guild+"/roles"),discord("/guilds/"+guild+"/members/"+actorId,true)]);
+    if(!Array.isArray(guildRoles))return reply("Could not check staff roles.",503);
+    const reserved=[guild,env("DISCORD_COMMUNITY_ROLE_ID"),env("DISCORD_MEMBER_ROLE_ID"),env("DISCORD_VERIFIED_ROLE_ID")];
+    const ids=roleNames.map(name=>{
+      const matches=guildRoles.filter((r:any)=>r.name===name&&snowflake(r.id)&&!r.managed&&!reserved.includes(r.id));
+      if(matches.length!==1)throw new Error("Staff role configuration is incomplete.");
+      return matches[0].id;
+    });
+    if(!member||member.user?.id!==actorId||member.user?.bot||member.pending===true||!Array.isArray(member.roles))return reply("Staff access required.",403);
+    const authority=(m:any)=>!m||!Array.isArray(m.roles)?0:ids.reduce((highest:number,id:string,i:number)=>m.roles.includes(id)?Math.max(highest,3-i):highest,0);
+    const rank=authority(member);
+    if(rank<1)return reply("Staff access required.",403);
+    const role=roleNames[3-rank], actorName=clean(member.nick||member.user.global_name||member.user.username,80)||"Pitwall staff";
+    if(b.action==="access")return reply("Staff access confirmed.",200,{role,canRestrict:rank>=2});
+
+    async function result(fn:string,args:Record<string,unknown>){
+      const r=await db.rpc(fn,args);
+      if(r.error){if(safeErrors.has(r.error.message))return reply(r.error.message,409);return reply("Could not complete the request. Try again.",503)}
+      return reply("OK",200,{result:r.data,role,canRestrict:rank>=2});
+    }
+    if(b.action==="list"){
+      const link=["all","linked","unlinked"].includes(b.link)?b.link:"all";
+      const verification=["all","Verified","Under review","Not verified"].includes(b.verification)?b.verification:"all";
+      const account=["all","active","restricted","suspended"].includes(b.account)?b.account:"all";
+      return await result("admin_list_drivers",{p_search:clean(b.search,100),p_link:link,p_verification:verification,p_account:account,p_page:validPage(b.page)});
+    }
+    if(b.action==="activity"){
+      if(b.userId!==null&&b.userId!==undefined&&!uuid(b.userId))return reply("Select a valid driver.",400);
+      return await result("admin_driver_activity",{p_user:b.userId||null,p_page:validPage(b.page)});
+    }
+    if(!uuid(b.userId))return reply("Select a valid driver.",400);
+    // The directory does not call Discord for every registered account. On
+    // an individual detail page (and again on writes), check target hierarchy.
+    async function targetCanBeManaged(target:string){
+      if(rank<2||target===user.id)return false;
+      const targetLink=await db.from("discord_links").select("discord_user_id").eq("user_id",target).maybeSingle();
+      if(targetLink.error)throw new Error("Could not check target authority.");
+      const targetId=targetLink.data?.discord_user_id;
+      if(targetId!==undefined&&targetId!==null&&!snowflake(targetId))throw new Error("Could not check target authority.");
+      const [guildInfo,targetMember]=await Promise.all([discord("/guilds/"+guild),snowflake(targetId)?discord("/guilds/"+guild+"/members/"+targetId,true):Promise.resolve(null)]);
+      if(!snowflake(guildInfo?.owner_id))throw new Error("Could not check server ownership.");
+      if(targetMember&&(targetMember.user?.id!==targetId||!Array.isArray(targetMember.roles)))throw new Error("Could not check target authority.");
+      return targetId!==guildInfo.owner_id&&targetId!==actorId&&authority(targetMember)<rank;
+    }
+    if(b.action==="detail"){
+      const detail=await db.rpc("admin_driver_detail",{p_user:b.userId,p_history_page:validPage(b.page)});
+      if(detail.error)return reply("Could not load the driver. Try again.",503);
+      let canManageTarget=false;
+      try{canManageTarget=await targetCanBeManaged(b.userId)}catch{/* Read-only detail on an unavailable target check. */}
+      return reply("OK",200,{result:detail.data,role,canRestrict:rank>=2,canManageTarget});
+    }
+    // Authorisation is checked again here; the UI is not the security boundary.
+    if(rank<2)return reply("Only Founder or Admin can manage restrictions.",403);
+    if(!await targetCanBeManaged(b.userId))return reply("You cannot manage your own account or someone of equal or higher authority.",403);
+    const reason=clean(b.reason,500);
+    if(!reason||typeof b.reason!=="string"||b.reason.trim().length>500)return reply("Enter a reason of 1 to 500 characters.",400);
+    if(b.action==="restrict"){
+      if(!Array.isArray(b.features)||b.features.length<1||b.features.length>4||!b.features.every((f:any)=>features.includes(f)))return reply("Choose at least one valid restriction.",400);
+      if(b.minutes!==null&&(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>525600))return reply("Choose a duration from one minute to 365 days, or indefinite.",400);
+      return await result("admin_add_driver_restrictions",{p_user:b.userId,p_features:[...new Set(b.features)],p_duration_minutes:b.minutes,p_reason:reason,p_actor:actorId,p_actor_name:actorName,p_role:role});
+    }
+    if(!uuid(b.restrictionId))return reply("Select a valid restriction.",400);
+    return await result("admin_lift_driver_restriction",{p_user:b.userId,p_restriction:b.restrictionId,p_reason:reason,p_actor:actorId,p_actor_name:actorName,p_role:role});
+  }catch{return reply("Could not verify staff access or complete the request. Please try again.",503)}
+});
