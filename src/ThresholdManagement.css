@@ -1,0 +1,39 @@
+.threshold-workspace { display:grid; gap:20px; }
+.threshold-workspace .threshold-panel { margin-bottom:0; min-width:0; }
+.threshold-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.threshold-heading p, .threshold-panel>p { margin:8px 0 0; color:var(--muted,#9da4b0); font-size:14px; line-height:1.5; }
+.threshold-fields, .threshold-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; margin:18px 0; }
+.threshold-fields label,.threshold-filters label { display:flex; flex-direction:column; gap:7px; font-size:13px; color:var(--muted,#9da4b0); min-width:0; }
+.threshold-fields input,.threshold-fields select,.threshold-filters input,.threshold-filters select { width:100%; min-width:0; }
+.threshold-fields input:disabled,.threshold-fields select:disabled { opacity:.72; cursor:not-allowed; }
+.threshold-preview { margin:0 0 15px; padding:13px; background:#00d4ff0a; border:1px solid #00d4ff30; border-radius:7px; color:#c9deea; line-height:1.5; }
+.threshold-preview strong { color:var(--accent,#00d4ff); }
+.threshold-table-wrap { overflow:auto; border:1px solid var(--border,#2b303a); border-radius:7px; }
+.threshold-table { border-collapse:collapse; width:100%; min-width:690px; font-size:14px; text-align:left; }
+.threshold-table th { background:#11151b; padding:12px; font-size:12px; color:var(--muted,#9da4b0); white-space:nowrap; }
+.threshold-table td { padding:14px 12px; border-top:1px solid var(--border,#2b303a); vertical-align:middle; }
+.threshold-table td small { display:block; color:var(--muted,#9da4b0); margin-top:5px; }
+.threshold-table .threshold-time { font-size:18px; font-weight:800; color:#00d4ff; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.threshold-state { display:inline-block; border-radius:5px; border:1px solid #7e87954a; background:#7e879515; color:#aab3c1; padding:5px 8px; font-size:12px; font-weight:700; }
+.threshold-state.is-enabled { border-color:#39e6a240; background:#39e6a215; color:#39e6a2; }
+.threshold-error,.threshold-success { margin:12px 0; line-height:1.5; }
+.threshold-error { color:#ff817e; }.threshold-success { color:#39e6a2; }
+.threshold-panel button:disabled { opacity:.55; cursor:not-allowed; }
+@media(max-width:580px){.threshold-fields,.threshold-filters{grid-template-columns:minmax(0,1fr)}.threshold-table td,.threshold-table th{padding:10px}.threshold-heading{align-items:stretch}}
+/* Keep the simulator name readable and match the existing lap-time inputs. */
+.threshold-fields { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
+.threshold-time-row { display:flex; align-items:flex-end; flex-wrap:wrap; gap:14px; margin:0 0 12px; }
+.threshold-time-group { border:0; padding:0; margin:0; flex:1 1 245px; min-width:0; max-width:420px; }
+.threshold-time-group legend { padding:0; margin-bottom:7px; font-size:13px; color:var(--muted,#9da4b0); }
+.threshold-time-fields { display:flex; align-items:flex-start; gap:8px; }
+.threshold-time-fields>div { min-width:0; flex:1; }
+.threshold-time-fields>div.threshold-ms-input { flex:1.5; }
+.threshold-time-fields input.lap-input { width:100%; min-width:0; padding:10px 5px; text-align:center; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; }
+.threshold-time-fields small { display:block; margin-top:4px; text-align:center; color:var(--muted,#9da4b0); font-size:11px; }
+.threshold-time-group>.threshold-error { display:block; margin:5px 0 0; font-size:12px; }
+.threshold-edit-status { display:flex; flex-direction:column; gap:7px; flex:1 1 130px; max-width:160px; font-size:13px; color:var(--muted,#9da4b0); margin-bottom:20px; }
+.threshold-edit-status select { width:100%; }
+.threshold-time-row>.primary-button { margin:0 0 20px auto; }
+.threshold-time-row+.threshold-preview { margin:10px 0 0; }
+@media(max-width:700px){.threshold-fields{grid-template-columns:minmax(0,1fr)}.threshold-time-row>.primary-button{margin:0}.threshold-edit-status{margin:0}.threshold-time-group{flex-basis:100%;max-width:100%}}
+.threshold-time-separator { flex:none; color:var(--muted,#9da4b0); font-size:20px; font-weight:800; padding-top:8px; }

@@ -53,6 +53,8 @@ const knownErrors = new Set([
   "This lap category already has an open request or this lap is already verified.",
   "You already have five open verification requests.",
   "Daily verification request limit reached. Try again later.",
+  "No verification threshold is configured for this lap.",
+  "This lap does not require verification.",
 ]);
 
 Deno.serve(async (req) => {
@@ -87,7 +89,7 @@ Deno.serve(async (req) => {
     if (raw.length > 8192) return respond("Request is too large.", 413);
     let body: any;
     try { body = JSON.parse(raw); } catch { return respond("Invalid request.", 400); }
-    if (!body || typeof body !== "object" || !["submit", "retry", "cancel"].includes(body.action))
+    if (!body || typeof body !== "object" || !["submit", "retry", "cancel", "threshold_access", "threshold_save"].includes(body.action))
       return respond("Invalid request.", 400);
 
     async function discord(path: string, method = "GET", payload?: unknown) {
@@ -96,6 +98,77 @@ Deno.serve(async (req) => {
         headers: { Authorization: "Bot " + token, "Content-Type": "application/json" },
         ...(payload ? { body: JSON.stringify(payload) } : {}),
       });
+    }
+
+    // Threshold administration is separate from lap review. A Lap Verifier
+    // may assess evidence but cannot change the community-wide thresholds.
+    // The signed-in driver's linked Discord identity and current server roles
+    // are checked on every action, including writes. No browser-provided roles.
+    if (body.action === "threshold_access" || body.action === "threshold_save") {
+      const linked = await admin.from("discord_links").select("discord_user_id")
+        .eq("user_id", user.id).maybeSingle();
+      if (linked.error) return respond("Could not check staff access. Try again.", 503);
+      const actor = linked.data?.discord_user_id;
+      let allowed = false;
+      if (isId(actor)) {
+        const [memberRes, rolesRes] = await Promise.all([
+          discord(`/guilds/${guild}/members/${actor}`), discord(`/guilds/${guild}/roles`),
+        ]);
+        if (memberRes.status !== 404) {
+          if (!memberRes.ok || !rolesRes.ok)
+            return respond("Could not check staff access. Try again.", 503);
+          const member = await memberRes.json(), roles = await rolesRes.json();
+          if (member.user?.id === actor && !member.user?.bot && member.pending !== true &&
+              Array.isArray(member.roles) && Array.isArray(roles)) {
+            const staffNames = ["Pitwall Founder", "Pitwall Admin", "Pitwall Staff"];
+            const excluded = [guild, memberRole, env("DISCORD_COMMUNITY_ROLE_ID"), env("DISCORD_VERIFIED_ROLE_ID")];
+            allowed = staffNames.some(name => {
+              const matches = roles.filter((r: any) => r.name === name && isId(r.id) && !r.managed);
+              return matches.length === 1 && !excluded.includes(matches[0].id) && member.roles.includes(matches[0].id);
+            });
+          }
+        }
+      }
+      if (body.action === "threshold_access") return respond("Staff access checked.", 200, {allowed});
+      if (!allowed) return respond("Only authorised Pitwall staff can change verification thresholds.", 403);
+
+      const creating = body.id === null;
+      const validText = (v: unknown, max: number) => typeof v === "string" &&
+        v.trim().length >= 1 && v.trim().length <= max && !/[\x00-\x1f\x7f]/.test(v);
+      if ((!creating && (!isUuid(body.id) || !Number.isSafeInteger(body.revision) ||
+            body.revision < 1 || body.revision >= 2147483647)) ||
+          (creating && (body.revision !== null || body.enabled !== true ||
+            !["Assetto Corsa Competizione", "Gran Turismo 7", "Le Mans Ultimate", "iRacing"].includes(body.game) ||
+            !validText(body.carClass,100) || !validText(body.track,160) ||
+            !["Dry","Damp","Wet"].includes(body.conditions))) ||
+          !Number.isSafeInteger(body.thresholdMs) || body.thresholdMs < 1 || body.thresholdMs > 59999999 ||
+          typeof body.enabled !== "boolean") {
+        return respond("Enter a valid simulator, class, circuit, condition and lap time.", 400);
+      }
+      const result = await admin.rpc("save_lap_verification_threshold", {
+        p_id: creating ? null : body.id,
+        p_expected_revision: creating ? null : body.revision,
+        p_game: creating ? body.game : null,
+        p_car_class: creating ? body.carClass.trim() : null,
+        p_track: creating ? body.track.trim() : null,
+        p_conditions: creating ? body.conditions : null,
+        p_threshold_ms: body.thresholdMs,
+        p_enabled: body.enabled,
+        p_actor_user_id: user.id,
+        p_actor_discord_id: actor,
+      });
+      if (result.error) {
+        if (result.error.code === "23505") return respond("A threshold already exists for this category. Edit the existing entry.", 409);
+        if (["This threshold has changed. Refresh before saving.",
+             "Your Discord connection has changed. Refresh and try again.",
+             "Enter a valid verification threshold.",
+             "Select a valid simulator, class, circuit and condition."].includes(result.error.message))
+          return respond(result.error.message, 409);
+        return respond("Could not save the threshold. Try again.", 503);
+      }
+      const saved = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!isUuid(saved?.id)) return respond("Could not confirm the saved threshold. Refresh before retrying.", 503);
+      return respond("Verification threshold saved.", 200, {threshold: saved});
     }
 
     const detailKeys = ["game", "carClass", "track", "car", "conditions", "lap"];

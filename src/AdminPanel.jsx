@@ -1,0 +1,53 @@
+import {ThresholdManagement} from './ThresholdManagement'
+import './AdminPanel.css'
+
+// Only tools with an implemented permission check are registered here.
+// Future admin categories can have different access rules for each tool.
+const categories = [
+  {
+    name: 'Verification',
+    tools: [
+      {id:'thresholds', title:'Verification Thresholds', description:'Set the lap times that require video evidence.', icon:'⏱',
+        allowed: staff => staff.allowed, render: staff => <ThresholdManagement staff={staff}/>}
+    ],
+  },
+]
+
+export default function AdminPanel({staff, selected, onSelect}) {
+  if (!staff.allowed) return <section className="panel admin-access">
+    <h2>Staff access required</h2>
+    <p>Sign in with a linked Discord account that has an authorised Pitwall staff role.</p>
+    <button type="button" className="secondary-button" onClick={staff.refresh}>Check staff access</button>
+  </section>
+
+  const available = categories.map(category => ({
+    ...category, tools:category.tools.filter(tool=>tool.allowed(staff))
+  })).filter(category=>category.tools.length)
+  const tool = available.flatMap(category=>category.tools).find(item=>item.id===selected)
+
+  function open(id) {
+    onSelect(id)
+    window.scrollTo(0,0)
+  }
+
+  if (tool) return <div className="admin-workspace">
+    <nav className="admin-breadcrumb" aria-label="Admin navigation">
+      <button type="button" onClick={()=>open(null)}>Admin Panel</button><span aria-hidden="true">›</span>
+      <strong aria-current="page">{tool.title}</strong>
+    </nav>
+    {tool.render(staff)}
+  </div>
+
+  return <div className="admin-overview">
+    {available.map(category=><section className="admin-category" key={category.name}>
+      <h2>{category.name}</h2>
+      <div className="admin-tools">
+        {category.tools.map(item=><button key={item.id} type="button" className="admin-tool" onClick={()=>open(item.id)}>
+          <span className="admin-tool-icon" aria-hidden="true">{item.icon}</span>
+          <span className="admin-tool-copy"><strong>{item.title}</strong><small>{item.description}</small></span>
+          <span className="admin-tool-arrow" aria-hidden="true">›</span>
+        </button>)}
+      </div>
+    </section>)}
+  </div>
+}

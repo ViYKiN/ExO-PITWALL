@@ -19,3 +19,6 @@
 .lap-verification p.lap-verification-error { color: #ff817e; }
 .lap-verification button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 580px) { .lap-verification-form { padding: 12px; } .lap-verification-actions a, .lap-verification-actions button { width: 100%; justify-content: center; } }
+.lap-threshold-status { margin-bottom:10px; }
+.lap-verification-badge[data-state="required"] { color:#ffc45c; border-color:#ffc45c50; background:#ffc45c12; }
+.lap-verification-badge[data-state="not_required"] { color:#abb8c7; border-color:#abb8c748; background:#abb8c710; font-size:13px; }

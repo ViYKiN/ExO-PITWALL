@@ -1,6 +1,8 @@
 import { CloudRoot, useCloudRecords, useCloud } from './Cloud'
 import Account from './Account'
 import { useLapVerification, LapVerificationControls, DetachedVerificationRequests } from './LapVerification'
+import { useThresholdStaff } from './ThresholdManagement'
+import AdminPanel from './AdminPanel'
 import {Journal,Strategy,Performance,Hardware,Team,Feedback,PBBackup} from './V5'
 import { useState, useEffect } from 'react'
 import JSZip from 'jszip'
@@ -171,6 +173,8 @@ function App() {
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [page, setPage] = useState('Dashboard')
   const verification = useLapVerification(page === 'Personal Bests')
+  const thresholdStaff = useThresholdStaff()
+  const [adminTool, setAdminTool] = useState(null)
   const [records, setRecords] = useCloudRecords(storageKey)
   const {id: cloudUser} = useCloud()
   const [journalRecords] = useCloudRecords("exo-journal-v1")
@@ -461,6 +465,7 @@ const nextRecords = [
 
   function navigate(destination) {
     setPage(destination)
+    setAdminTool(null)
     setMessage('')
     setError('')
     window.scrollTo(0, 0)
@@ -491,6 +496,10 @@ const nextRecords = [
               {section.icon} {section.name}
             </button>
           ))}
+          {thresholdStaff.allowed && <button
+            className={page === 'Admin Panel' ? 'active' : ''}
+            onClick={() => navigate('Admin Panel')}
+          >🛡 Admin Panel</button>}
         </nav>
 
         <div className="sidebar-bottom"><button type="button" className="feedback-button" onClick={()=>navigate("Feedback")}><span aria-hidden="true">▤</span> Send Feedback</button><div className="sidebar-footer">
@@ -503,12 +512,12 @@ const nextRecords = [
         <header>
           <div>
             <div className="eyebrow">SIM RACING MANAGEMENT</div>
-            <h1>{page}</h1><p>{sections.find(s=>s.name===page)?.description||"Your racing workspace"}</p>
+            <h1>{page}</h1><p>{page === 'Admin Panel' ? 'Manage ExOPITWALL' : sections.find(s=>s.name===page)?.description||"Your racing workspace"}</p>
           </div>
           <Account />
         </header>
 
-        {page === 'Dashboard' ? (
+        {page === 'Admin Panel' ? <AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/> : page === 'Dashboard' ? (
           <>
             <section className="welcome">
               <div className="eyebrow">DRIVER OVERVIEW</div>

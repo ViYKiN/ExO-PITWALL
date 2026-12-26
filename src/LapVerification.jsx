@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCloud } from './Cloud'
 import { supabase } from './supabase'
 import './LapVerification.css'
+import {useThresholdList} from './ThresholdManagement'
+import {classifyLapThreshold, formatThresholdTime} from './lapThresholds'
 
 const fields = 'id,reference,record_id,discord_user_id,driver_name,platform,gamertag,game,car_class,track,car,conditions,lap_time,lap_ms,status,reviewed_at,ticket_closed_at,review_message_id,submission_message_id,submission_guild_id,submission_channel_id,ticket_channel_id,ticket_ready_at,ticket_next_attempt_at,ticket_last_error,created_at,decision_reason'
 const openStatuses = ['awaiting_proof', 'pending_review', 'rejected']
@@ -27,6 +29,7 @@ async function invoke(body) {
 // One shared read for the page, not one set of queries for every personal best.
 export function useLapVerification(enabled) {
   const {id, pending, failed} = useCloud()
+  const thresholdList = useThresholdList(enabled)
   const [info, setInfo] = useState({profile: null, link: null, requests: []})
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -69,13 +72,13 @@ export function useLapVerification(enabled) {
     try {
       return await invoke(body)
     } finally {
-      await refresh()
+      await Promise.all([refresh(), thresholdList.refresh()])
       locked.current = false
       setBusy(false)
     }
   }
 
-  return {id, pending, failed, ...info, loading, loadError, busy, refresh, perform}
+  return {id, pending, failed, ...info, loading, loadError, busy, refresh, perform, thresholdList}
 }
 
 function RequestStatus({request, verification, previous = false}) {
@@ -149,7 +152,9 @@ export function LapVerificationControls({record, verification}) {
     || verification.requests.find(v => lapMatches(v, record) && sameIdentity(v) && !['cancelled', 'approved'].includes(v.status))
   const current = active || exact
   const previous = Boolean(current && (!lapMatches(current, record) || !sameIdentity(current)))
-  const canSubmit = verification.id && verification.link && profile?.driver_name?.trim() && options.length > 0 &&
+  const threshold = classifyLapThreshold(record, verification.thresholdList.rows)
+  const requiresVerification = threshold.state === 'required'
+  const canSubmit = requiresVerification && !verification.thresholdList.loading && !verification.thresholdList.error && verification.id && verification.link && profile?.driver_name?.trim() && options.length > 0 &&
     !verification.failed && !verification.pending && !verification.loading && !verification.loadError && !verification.busy
 
   async function submit(event) {
@@ -176,14 +181,24 @@ export function LapVerificationControls({record, verification}) {
 
   const alreadyOpen = current && openStatuses.includes(current.status)
   const alreadyVerified = current?.status === 'approved' && !previous
+  const showRequirement = !alreadyOpen && !alreadyVerified && (!current || previous || current.status !== 'revoked' || requiresVerification)
+  const showRequest = showRequirement && requiresVerification
 
   return <div className="lap-verification">
     {current && <RequestStatus key={current.id} request={current} verification={verification} previous={previous}/>}
-    {!alreadyOpen && !alreadyVerified && <button type="button" className="secondary-button lap-verification-button" onClick={() => {setExpanded(v => !v); setError(''); setAccepted(false)}} aria-expanded={expanded}>
+    {showRequirement && <div className="lap-threshold-status">
+      {verification.thresholdList.error ? <p className="lap-verification-error" role="alert">{verification.thresholdList.error} <button type="button" className="secondary-button" onClick={verification.thresholdList.refresh}>Refresh</button></p> :
+      verification.thresholdList.loading || verification.thresholdList.rows === null ? <p>Checking verification requirement…</p> :
+      threshold.state === 'required' ? <><span className="lap-verification-badge" data-state="required">Verification required</span><p>Video evidence is required for laps of {formatThresholdTime(threshold.threshold.threshold_ms)} or faster.</p></> :
+      threshold.state === 'not_required' ? <><span className="lap-verification-badge" data-state="not_required">Verification not required</span><p>Verification limit: {formatThresholdTime(threshold.threshold.threshold_ms)}.</p></> :
+      threshold.state === 'unconfigured' ? <p>No active verification threshold for this simulator, class, circuit and conditions.</p> :
+      <p className="lap-verification-error">Could not check this lap's verification requirement. Check the saved lap time.</p>}
+    </div>}
+    {showRequest && !verification.thresholdList.loading && !verification.thresholdList.error && <button type="button" className="secondary-button lap-verification-button" onClick={() => {setExpanded(v => !v); setError(''); setAccepted(false)}} aria-expanded={expanded}>
       {expanded ? 'Close verification' : 'Request Verification'}
     </button>}
     {notice && (!current || current.status === 'awaiting_proof') && <p role="status">{notice}</p>}
-    {expanded && !alreadyOpen && !alreadyVerified && <form className="lap-verification-form" onSubmit={submit}>
+    {expanded && showRequest && !verification.thresholdList.loading && !verification.thresholdList.error && <form className="lap-verification-form" onSubmit={submit}>
       <h3>Request lap verification</h3>
       {!verification.id ? <p>Sign in to your ExOPITWALL account to request verification.</p> :
       verification.loading ? <p>Loading verification details…</p> :

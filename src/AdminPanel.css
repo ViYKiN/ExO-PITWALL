@@ -1,0 +1,18 @@
+.admin-workspace,.admin-overview { min-width:0; }
+.admin-overview { display:grid; gap:24px; }
+.admin-category h2 { margin:0 0 12px; font-size:19px; }
+.admin-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:14px; }
+.admin-tool { display:flex; align-items:center; gap:15px; width:100%; min-width:0; padding:21px; border:1px solid var(--border,#2b303a); border-radius:10px; background:var(--panel,#1a1e25); color:#fff; text-align:left; transition:background .2s,border-color .2s; }
+.admin-tool:hover { background:#202a33; border-color:var(--accent,#00d4ff); }
+.admin-tool:focus-visible { outline:2px solid var(--accent,#00d4ff); outline-offset:2px; }
+.admin-tool-icon { color:var(--accent,#00d4ff); font-size:26px; line-height:1; flex-shrink:0; }
+.admin-tool-copy { display:grid; gap:5px; min-width:0; flex:1; }
+.admin-tool-copy strong { font-size:16px; }
+.admin-tool-copy small { color:var(--muted,#9da4b0); font-size:13px; line-height:1.45; overflow-wrap:anywhere; font-weight:400; }
+.admin-tool-arrow { font-size:27px; font-weight:400; color:var(--accent,#00d4ff); flex-shrink:0; }
+.admin-workspace .admin-breadcrumb { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:9px; margin:0 0 14px; color:var(--muted,#9da4b0); font-size:13px; }
+.admin-workspace .admin-breadcrumb button { background:transparent; color:var(--accent,#00d4ff); border:1px solid transparent; border-radius:5px; padding:5px 0; font-size:13px; font-weight:600; }
+.admin-workspace .admin-breadcrumb button:hover { color:#fff; border-color:transparent; background:transparent; }
+.admin-workspace .admin-breadcrumb strong { color:#f1f5f9; font-size:13px; }
+.admin-access p { color:var(--muted,#9da4b0); margin:10px 0 16px; }
+@media(max-width:580px){.admin-tool{padding:15px;gap:10px}.admin-tool-copy strong{font-size:14px}.admin-tool-icon{font-size:22px}}
