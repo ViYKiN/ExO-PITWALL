@@ -1,0 +1,21 @@
+.lap-verification { margin-top: 16px; padding-top: 14px; border-top: 1px solid #303846; min-width: 0; }
+.lap-verification p { color: var(--muted, #aab3c1); font-size: 13px; line-height: 1.55; margin: 8px 0; overflow-wrap: anywhere; }
+.lap-verification .lap-verification-button { color: var(--accent, #00d4ff); }
+.lap-verification-actions, .lap-verification-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lap-verification-actions a { text-decoration: none; display: inline-flex; align-items: center; }
+.lap-verification-status { margin-bottom: 10px; }
+.lap-verification-ref { color: #aab3c1; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lap-verification-badge { border: 1px solid #00d4ff48; background: #00d4ff12; color: #00d4ff; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: 700; }
+.lap-verification-badge[data-state="approved"] { color: #39e6a2; border-color: #39e6a240; background: #39e6a215; }
+.lap-verification-badge[data-state="rejected"], .lap-verification-badge[data-state="revoked"] { color: #ff817e; background: #ff817e12; border-color: #ff817e40; }
+.lap-verification-form { margin-top: 12px; padding: 16px; background: #11151b; border: 1px solid #303846; border-radius: 7px; }
+.lap-verification-form h3 { font-size: 16px; margin: 0 0 10px; }
+.lap-verification-form label { display: block; font-size: 13px; margin-top: 12px; }
+.lap-verification-form select { display: block; width: 100%; margin-top: 6px; }
+.lap-verification-form ul { padding-left: 20px; color: #aab3c1; font-size: 13px; line-height: 1.55; }
+.lap-verification-form li + li { margin-top: 5px; }
+.lap-verification-form .lap-verification-consent { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; color: #e2e8f0; margin: 14px 0; cursor: pointer; }
+.lap-verification-consent input[type="checkbox"] { flex: 0 0 17px; width: 17px; height: 17px; margin: 2px 0 0; accent-color: #00d4ff; }
+.lap-verification p.lap-verification-error { color: #ff817e; }
+.lap-verification button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 580px) { .lap-verification-form { padding: 12px; } .lap-verification-actions a, .lap-verification-actions button { width: 100%; justify-content: center; } }

@@ -1,5 +1,6 @@
 import { CloudRoot, useCloudRecords, useCloud } from './Cloud'
 import Account from './Account'
+import { useLapVerification, LapVerificationControls, DetachedVerificationRequests } from './LapVerification'
 import {Journal,Strategy,Performance,Hardware,Team,Feedback,PBBackup} from './V5'
 import { useState, useEffect } from 'react'
 import JSZip from 'jszip'
@@ -169,6 +170,7 @@ function App() {
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [page, setPage] = useState('Dashboard')
+  const verification = useLapVerification(page === 'Personal Bests')
   const [records, setRecords] = useCloudRecords(storageKey)
   const {id: cloudUser} = useCloud()
   const [journalRecords] = useCloudRecords("exo-journal-v1")
@@ -878,6 +880,7 @@ const nextRecords = [
               </section>
             )}
 
+            <DetachedVerificationRequests records={records} verification={verification}/>
             <section className="panel">
               <div className="panel-heading">
                 <h2>Personal Bests</h2>
@@ -1080,6 +1083,7 @@ const nextRecords = [
                         <p className="record-notes">{record.notes}</p>
                       )}
 
+                      <LapVerificationControls record={record} verification={verification}/>
                       <div className="record-actions">
                         <button
                           className="secondary-button"
