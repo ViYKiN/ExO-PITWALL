@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import './Account.css'
 import DriverProfile from './DriverProfile'
+import MemberWarnings from './MemberWarnings'
 
 export default function Account() {
   const cloud=useCloud()
@@ -53,6 +54,11 @@ export default function Account() {
     setPage('profile');setOpen(true)
     notify(result.message,result.type)
   },[session?.user.id,mode])
+  useEffect(()=>{
+    const openWarnings=()=>{if(session?.user.id&&mode!=='update'&&!busy){setPage('warnings');setError('');setMessage('');setOpen(true)}}
+    window.addEventListener('exo-open-warnings',openWarnings)
+    return()=>window.removeEventListener('exo-open-warnings',openWarnings)
+  },[session?.user.id,mode,busy])
   useEffect(()=>{if(restoreFile)restoreSection.current?.scrollIntoView({behavior:'smooth',block:'end'})},[restoreFile])
   useEffect(()=>{if(error)notify(error,'error')},[error])
   useEffect(()=>{if(message&&message!=='Backup restored.')notify(message);else if(message==='Backup restored.'&&!cloud.pending&&!cloud.failed)notify('Backup restored successfully.')},[message,cloud.pending,cloud.failed])
@@ -87,9 +93,9 @@ export default function Account() {
     {open&&<div className="account-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy&&mode!=='update')setOpen(false)}}>
       <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-heading">
         <div className="account-top"><span className="eyebrow">ExOPITWALL ACCOUNT</span><button type="button" aria-label="Close account" disabled={busy||mode==='update'} onClick={()=>setOpen(false)}>×</button></div>
-        <h2 id="account-heading">{mode==='update'?'Choose a new password':session?({home:'My Account',profile:'Driver Profile',backup:'Backup & Restore',settings:'Account Settings'}[page]):mode==='register'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
+        <h2 id="account-heading">{mode==='update'?'Choose a new password':session?({home:'My Account',profile:'Driver Profile',warnings:'Warnings & Restrictions',backup:'Backup & Restore',settings:'Account Settings'}[page]):mode==='register'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
         <p className="account-note">{session?'Your records are automatically saved online.':'Sign in to save your records online. Guest records stay on this device.'}</p>
-        {session&&mode!=='update'?<>{page!=='home'&&<button className="account-back" disabled={busy} onClick={()=>{setPage('home');setError('');setMessage('');setRestoreFile(null);setDeleting(false);setDeletePassword('');setConfirmation('')}}>← My Account</button>}{page==='home'&&<><p className="account-email">{session.user.email}</p><div className="account-menu">{[['profile','Driver Profile'],['backup','Backup & Restore'],['settings','Account Settings']].map(([key,label])=><button key={key} className="account-secondary" onClick={()=>setPage(key)}>{label}<span aria-hidden="true">›</span></button>)}</div><button className="account-primary" disabled={busy||cloud.pending>0} onClick={logout}>Sign Out</button></>}{page==='profile'&&<DriverProfile userId={session.user.id} onBusy={setBusy}/>}</>:<form onSubmit={submit}>
+        {session&&mode!=='update'?<>{page!=='home'&&<button className="account-back" disabled={busy} onClick={()=>{setPage('home');setError('');setMessage('');setRestoreFile(null);setDeleting(false);setDeletePassword('');setConfirmation('')}}>← My Account</button>}{page==='home'&&<><p className="account-email">{session.user.email}</p><div className="account-menu">{[['profile','Driver Profile'],['warnings','Warnings & Restrictions'],['backup','Backup & Restore'],['settings','Account Settings']].map(([key,label])=><button key={key} className="account-secondary" onClick={()=>setPage(key)}>{label}<span aria-hidden="true">›</span></button>)}</div><button className="account-primary" disabled={busy||cloud.pending>0} onClick={logout}>Sign Out</button></>}{page==='profile'&&<DriverProfile userId={session.user.id} onBusy={setBusy}/>}{page==='warnings'&&<MemberWarnings restrictions={cloud.restrictions||[]}/>}</>:<form onSubmit={submit}>
           {mode!=='update'&&<label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>}
           {mode!=='reset'&&<label>Password<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} required minLength={mode==='login'?undefined:8} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
           <button className="account-primary" disabled={busy}>{busy?'Please wait…':mode==='register'?'Create account':mode==='reset'?'Send recovery email':mode==='update'?'Save new password':'Sign in'}</button>

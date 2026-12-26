@@ -19,7 +19,7 @@ const clean = (v: unknown, max=100) => typeof v==="string"?v.replace(/[\x00-\x1f
 const roleNames = ["Pitwall Founder","Pitwall Admin","Pitwall Staff"];
 const features = ["leaderboards","verification","avatar","full"];
 const validPage = (p: unknown) => typeof p==="number" && Number.isInteger(p) && p>=1 && p<=100000 ? p : 1;
-const safeErrors = new Set(["Invalid restriction details.","Driver no longer exists.","An active restriction already exists for one of the selected features."]);
+const safeErrors = new Set(["Invalid restriction details.","Driver no longer exists.","An active restriction already exists for one of the selected features.","Invalid warning details.","A warning has already been recorded for this incident."]);
 
 Deno.serve(async req=>{
   if(req.headers.get("Origin")!==origin)return reply("Request origin not allowed.",403);
@@ -44,7 +44,7 @@ Deno.serve(async req=>{
     if(raw.length>8192)return reply("Request is too large.",413);
     let b:any;
     try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
-    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift"].includes(b.action))return reply("Invalid request.",400);
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning"].includes(b.action))return reply("Invalid request.",400);
 
     // Read live Discord membership/roles on EVERY call. No browser supplied
     // permission, role or staff identity is trusted.
@@ -89,6 +89,7 @@ Deno.serve(async req=>{
       return await result("admin_driver_activity",{p_user:b.userId||null,p_page:validPage(b.page)});
     }
     if(!uuid(b.userId))return reply("Select a valid driver.",400);
+    if(b.action==="warnings")return await result("admin_driver_warning_list",{p_user:b.userId,p_page:validPage(b.page)});
     // The directory does not call Discord for every registered account. On
     // an individual detail page (and again on writes), check target hierarchy.
     async function targetCanBeManaged(target:string){
@@ -114,6 +115,17 @@ Deno.serve(async req=>{
     if(!await targetCanBeManaged(b.userId))return reply("You cannot manage your own account or someone of equal or higher authority.",403);
     const reason=clean(b.reason,500);
     if(!reason||typeof b.reason!=="string"||b.reason.trim().length>500)return reply("Enter a reason of 1 to 500 characters.",400);
+    if(b.action==="issue_warning"){
+      if(b.confirmed!==true)return reply("Confirm that the violation has been reviewed.",400);
+      if(!["lap_integrity","community_conduct","reporting_abuse"].includes(b.category))return reply("Select an available warning category.",400);
+      const reference=clean(b.reference,200);
+      if(typeof b.reference!=="string"||b.reference.trim().length>200||reference.length<3)return reply("Enter a unique incident reference (3 to 200 characters).",400);
+      return await result("admin_issue_driver_warning",{p_user:b.userId,p_category:b.category,p_reference:reference,p_reason:reason,p_actor:actorId,p_actor_name:actorName,p_role:role});
+    }
+    if(b.action==="overturn_warning"){
+      if(!uuid(b.warningId))return reply("Select a valid warning.",400);
+      return await result("admin_overturn_driver_warning",{p_user:b.userId,p_warning:b.warningId,p_reason:reason,p_actor:actorId,p_actor_name:actorName,p_role:role});
+    }
     if(b.action==="restrict"){
       if(!Array.isArray(b.features)||b.features.length<1||b.features.length>4||!b.features.every((f:any)=>features.includes(f)))return reply("Choose at least one valid restriction.",400);
       if(b.minutes!==null&&(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>525600))return reply("Choose a duration from one minute to 365 days, or indefinite.",400);
