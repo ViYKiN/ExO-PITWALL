@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {supabase} from './supabase'
-import MemberWarnings, {WarningNotice} from './MemberWarnings'
+import MemberWarnings from './MemberWarnings'
+import SuspensionSupport from './SuspensionSupport'
 import './DriverManagement.css'
 
 export const restrictionLabels={leaderboards:'Leaderboard restriction',verification:'Lap verification restriction',avatar:'Profile picture upload restriction',full:'Full account suspension'}
@@ -52,10 +53,10 @@ export function RestrictionGate({id,children}){
     <div className="panel dm-account-gate-card">
       <div className="logo">ExO<span>PITWALL</span></div>
       <h1>{full?'Account suspended':error?'Account status unavailable':'Checking account access…'}</h1>
-      {full?<><p>Your online ExOPITWALL account is currently suspended. Your saved records have not been deleted.</p><dl><dt>Reason</dt><dd>{full.reason}</dd><dt>Expires</dt><dd>{restrictionExpiry(full.expires_at)}</dd></dl><p>Contact Pitwall staff in Discord if you wish to discuss this decision.</p><MemberWarnings restrictions={state.filter(r=>r.feature!=='full')} showRestrictions={state.some(r=>r.feature!=='full')}/></>:<p>{!error?'Please wait while we check your account.':error}</p>}
+      {full?<><p>Your online ExOPITWALL account is currently suspended. Your saved records have not been deleted.</p><dl><dt>Reason</dt><dd>{full.reason}</dd><dt>Expires</dt><dd>{restrictionExpiry(full.expires_at)}</dd></dl><SuspensionSupport/><MemberWarnings restrictions={state.filter(r=>r.feature!=='full')} showRestrictions={state.some(r=>r.feature!=='full')}/></>:<p>{!error?'Please wait while we check your account.':error}</p>}
       {full&&error&&<p className="dm-error" role="alert">{error}</p>}
       <div className="dm-actions"><button type="button" className="secondary-button" onClick={refresh}>Check again</button><button type="button" className="secondary-button" onClick={signOut} disabled={signingOut}>{signingOut?'Signing out…':'Sign out'}</button></div>
     </div>
   </main>
-  return <>{state.length>0&&<div className="dm-restriction-notice" role="status"><strong>Active account restrictions</strong><ul>{state.map((r,i)=><li key={r.feature+i}>{restrictionLabels[r.feature]} — {r.reason} · {restrictionExpiry(r.expires_at)}</li>)}</ul></div>}<WarningNotice/>{children(state)}</>
+  return children(state)
 }

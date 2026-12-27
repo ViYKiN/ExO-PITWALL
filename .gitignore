@@ -34,3 +34,6 @@ ExOPITWALL*/
 
 # Personal setup files
 *.accsetup
+/src_BACKUP/
+/supabase_BACKUP/
+/supabase/.temp/

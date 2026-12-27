@@ -1,5 +1,6 @@
 // Development website only. JWT is verified with Supabase Auth inside this handler.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { addCurrentTicketStaff } from "../_shared/private-ticket-access.ts";
 
 const origin = "http://localhost:5174";
 const headers = {
@@ -457,6 +458,12 @@ Deno.serve(async (req) => {
       }
       await checkLease();
       await requireOk(await discord(`/channels/${thread.id}/thread-members/${discordId}`, "PUT"));
+      // Invite active role holders directly; Discord role IDs are never hardcoded.
+      await addCurrentTicketStaff(async (path,method,payload)=>{
+        const response=await requireOk(await discord(path,method,payload));
+        return response.status===204?null:await response.json();
+      },guild,thread.id,discordId,"lap",[guild,memberRole,env("DISCORD_COMMUNITY_ROLE_ID"),env("DISCORD_VERIFIED_ROLE_ID")],checkLease);
+
 
       // Preserve the ID of the original public test post until deletion has
       // succeeded. New requests never publish their lap details in the parent.

@@ -14,3 +14,7 @@
 @media(max-width:420px){.driver-avatar{padding:12px;gap:12px}.driver-avatar-preview{width:64px;height:64px;flex-basis:64px;font-size:19px}.driver-avatar-buttons button{min-height:44px}}
 
 .driver-avatar-rules{flex:0 0 100%;box-sizing:border-box;background:#231e18;border:1px solid #735b35;border-radius:6px;padding:10px 12px;color:#e9bd78;font-size:12px;line-height:1.5}.driver-avatar-rules>strong{font-size:13px}.driver-avatar-rules p{margin:5px 0 0}.driver-avatar-rules p strong{color:#ffd397}
+
+.driver-avatar-accepted,.driver-avatar-rule-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.driver-avatar-accepted{flex:0 0 100%;box-sizing:border-box;padding:9px 11px;background:#14241f;border:1px solid #29483c;border-radius:6px;font-size:12px;color:#91d9b5;font-weight:700}
+.driver-avatar-accepted button,.driver-avatar-rule-head button{font-size:12px;padding:7px 10px}

@@ -1,5 +1,6 @@
 import { CloudRoot, useCloudRecords, useCloud } from './Cloud'
 import Account from './Account'
+import {WarningNotice} from './MemberWarnings'
 import { useLapVerification, LapVerificationControls, DetachedVerificationRequests } from './LapVerification'
 import { useThresholdStaff } from './ThresholdManagement'
 import AdminPanel from './AdminPanel'
@@ -178,7 +179,7 @@ function App() {
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [page, setPage] = useState('Dashboard')
-  const {id: cloudUser} = useCloud()
+  const {id: cloudUser, restrictions} = useCloud()
   const memberAccess = useMemberAccess(cloudUser)
   const verification = useLapVerification(page === 'Personal Bests' && memberAccess.allowed)
   const thresholdStaff = useThresholdStaff()
@@ -525,6 +526,7 @@ const nextRecords = [
           <Account />
         </header>
 
+        {page==='Dashboard'&&cloudUser&&<WarningNotice restrictions={restrictions}/>}
         {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
           <>
             <section className="welcome">

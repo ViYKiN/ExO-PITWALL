@@ -52,3 +52,8 @@
 .mp-privacy-details ul{margin:0;padding:0 0 0 18px;display:grid;gap:3px;color:#c0ced9;font-size:13px;line-height:1.45}
 .mp-privacy-details>p{font-size:12px}
 .mp-register-policy{margin:10px 0 14px}
+
+.mp-tabs,.mp-follow-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mp-follow-row{justify-content:space-between;border-bottom:1px solid #303946;padding:0 0 10px;color:#dfe8f0;font-size:14px}
+.mp-tabs .mp-tab-active{background:#142e39;border-color:#00d4f1;color:#00d4f1}
+.mp-card-follow{color:#a8b6c4;font-size:13px;margin-top:-8px}

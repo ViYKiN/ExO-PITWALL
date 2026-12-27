@@ -19,7 +19,7 @@ const clean = (v: unknown, max=100) => typeof v==="string"?v.replace(/[\x00-\x1f
 const roleNames = ["Pitwall Founder","Pitwall Admin","Pitwall Staff"];
 const features = ["leaderboards","verification","avatar","full"];
 const validPage = (p: unknown) => typeof p==="number" && Number.isInteger(p) && p>=1 && p<=100000 ? p : 1;
-const safeErrors = new Set(["Invalid restriction details.","Driver no longer exists.","An active restriction already exists for one of the selected features.","Invalid warning details.","A warning has already been recorded for this incident."]);
+const safeErrors = new Set(["Invalid restriction details.","Driver no longer exists.","An active restriction already exists for one of the selected features.","Invalid warning details.","A warning has already been recorded for this incident.","This report has already been decided.","Invalid decision."]);
 
 Deno.serve(async req=>{
   if(req.headers.get("Origin")!==origin)return reply("Request origin not allowed.",403);
@@ -34,7 +34,7 @@ Deno.serve(async req=>{
     const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(12000)})}});
     const auth=await db.auth.getUser(bearer.slice(7));
     const user=auth.data.user;
-    if(auth.error||!user)return reply("Please sign in again.",401);
+    if(auth.error||!user||user.is_anonymous)return reply("Please sign in again.",401);
     const suspended=await db.rpc("driver_is_restricted",{p_user_id:user.id,p_feature:"full"});
     if(suspended.error||typeof suspended.data!=="boolean")return reply("Could not confirm account access.",503);
     if(suspended.data)return reply("Your account is suspended.",403);
@@ -44,7 +44,7 @@ Deno.serve(async req=>{
     if(raw.length>8192)return reply("Request is too large.",413);
     let b:any;
     try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
-    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning"].includes(b.action))return reply("Invalid request.",400);
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide"].includes(b.action))return reply("Invalid request.",400);
 
     // Read live Discord membership/roles on EVERY call. No browser supplied
     // permission, role or staff identity is trusted.
@@ -88,8 +88,7 @@ Deno.serve(async req=>{
       if(b.userId!==null&&b.userId!==undefined&&!uuid(b.userId))return reply("Select a valid driver.",400);
       return await result("admin_driver_activity",{p_user:b.userId||null,p_page:validPage(b.page)});
     }
-    if(!uuid(b.userId))return reply("Select a valid driver.",400);
-    if(b.action==="warnings")return await result("admin_driver_warning_list",{p_user:b.userId,p_page:validPage(b.page)});
+
     // The directory does not call Discord for every registered account. On
     // an individual detail page (and again on writes), check target hierarchy.
     async function targetCanBeManaged(target:string){
@@ -103,6 +102,28 @@ Deno.serve(async req=>{
       if(targetMember&&(targetMember.user?.id!==targetId||!Array.isArray(targetMember.roles)))throw new Error("Could not check target authority.");
       return targetId!==guildInfo.owner_id&&targetId!==actorId&&authority(targetMember)<rank;
     }
+    if(b.action==="picture_reports"){
+      return await result("admin_picture_report_list",{p_status:["pending","upheld","dismissed","all"].includes(b.status)?b.status:"pending",p_page:validPage(b.page)});
+    }
+    if(b.action==="picture_report_detail"||b.action==="picture_report_decide"){
+      if(!uuid(b.reportId))return reply("Select a valid report.",400);
+      const row=await db.from("profile_picture_reports").select("target_user_id,status").eq("id",b.reportId).maybeSingle();
+      if(row.error)return reply("Could not load the report.",503);
+      if(!row.data)return reply("Report no longer exists.",404);
+      const target=row.data.target_user_id;
+      if(b.action==="picture_report_detail"){
+        const detail=await db.rpc("admin_picture_report_detail",{p_id:b.reportId});
+        if(detail.error||!detail.data)return reply("Could not load the report.",503);
+        let canManageTarget=false;
+        try{canManageTarget=row.data.status==="pending"&&await targetCanBeManaged(target)}catch{}
+        return reply("OK",200,{result:detail.data,role,canRestrict:rank>=2,canManageTarget});
+      }
+      if(rank<2||!await targetCanBeManaged(target))return reply("Only Founder or Admin may decide reports against a lower-ranked driver.",403);
+      if(b.confirmed!==true||typeof b.uphold!=="boolean"||typeof b.reason!=="string"||!b.reason.trim()||b.reason.trim().length>500)return reply("Confirm your decision and enter a reason.",400);
+      return await result("admin_decide_picture_report",{p_id:b.reportId,p_target:target,p_uphold:b.uphold,p_reason:clean(b.reason,500),p_actor:actorId,p_actor_name:actorName,p_role:role});
+    }
+    if(!uuid(b.userId))return reply("Select a valid driver.",400);
+    if(b.action==="warnings")return await result("admin_driver_warning_list",{p_user:b.userId,p_page:validPage(b.page)});
     if(b.action==="detail"){
       const detail=await db.rpc("admin_driver_detail",{p_user:b.userId,p_history_page:validPage(b.page)});
       if(detail.error)return reply("Could not load the driver. Try again.",503);
