@@ -444,7 +444,6 @@ const nextRecords = [
     setForm(emptyForm())
     setEditingId(null)
     setShowForm(false)
-    setOnlyPBs(false)
     setFilterGame('All')
     setSearch('')
   }
@@ -882,6 +881,7 @@ const nextRecords = [
                         <option>Qualifying</option>
                         <option>Default</option>
                         <option>Custom</option>
+                        <option>Not recorded</option>
                       </select>
                     </label>
 
@@ -1079,7 +1079,7 @@ const nextRecords = [
                       <div className="record-details">
                         <span>{record.conditions}</span>
                         <span>{record.session}</span>
-                        <span>{record.setupType} Setup</span>
+                        <span>{record.setupType && record.setupType !== 'Not recorded' ? record.setupType + ' Setup' : 'Setup not recorded'}</span>
                         <span>{record.date.split('-').reverse().join('.')}</span>
                         {record.ambient !== '' && (
                           <span>Air: {record.ambient}°C</span>
