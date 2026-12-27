@@ -1,6 +1,6 @@
 # ExOPITWALL
 
-A free, open-source sim racing companion application.
+An open-source sim racing companion application. The current V5 development build is free to use.
 
 ExOPITWALL is being developed to bring essential sim racing tools together in one accessible platform for console and PC drivers.
 
@@ -16,7 +16,7 @@ ExOPITWALL is being developed to bring essential sim racing tools together in on
 
 ## Development Status
 
-Currently in V4 Beta.
+Currently in V5 development.
 
 The application is under active development.
 Setup conversion accuracy is still being tested.
@@ -48,7 +48,6 @@ Community feedback and bug reports are welcome.
 - [ ] Cloud synchronisation
 - [ ] Driver comparisons
 - [ ] Community leaderboards
-- [ ] Championship management
 - [ ] Team Hub
 
 ### Phase 4 - Expansion
@@ -59,7 +58,7 @@ Community feedback and bug reports are welcome.
 
 The roadmap is subject to change based on development progress and community feedback.
 
-All features will remain free to use.
+Setup Garage will remain free to use on the official hosted service.
 
 ## Run Locally
 
@@ -71,13 +70,15 @@ Start the development server:
 
     npm run dev
 
-## Free and Open Source
+## Open Source and Hosted Services
 
-ExOPITWALL is free to use and donation-supported.
+The current development build is free. We plan to offer optional paid hosted services in the future to support maintenance and running costs. Setup Garage will remain free on the official hosted service.
 
-- No subscriptions.
-- No paywalls.
-- No locked features.
+ExOPITWALL remains licensed under GNU GPL v3. Charging for hosted services does not limit recipients' GPL rights to use, modify or redistribute the code. No subscription is required to access the corresponding GPL source. These plans do not introduce billing or change current access.
+
+Before a release, publish the complete corresponding source for the deployed client, including build files, dependency information and licence notices. Set the public Vite build variable `VITE_SOURCE_REVISION` to that exact published 40-character Git commit. Verify the resulting source and licence links without signing in. Never put secrets in Vite variables.
+
+Commercial launch is subject to outstanding third-party data, asset, hosting and legal checks. See [commercial release checklist](COMMERCIAL-RELEASE.md).
 
 ## Credits
 

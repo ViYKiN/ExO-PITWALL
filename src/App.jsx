@@ -24,6 +24,7 @@ import {
 } from './setupEngine/accConverter'
 import { games, getCars, getTracks } from './simData'
 import './App.css'
+import OpenSourceNotice from './OpenSourceNotice'
 
 const sections = [
   { icon: '⏱', name: 'Personal Bests', description: 'Record and track your fastest laps' },
@@ -525,6 +526,8 @@ const nextRecords = [
           </div>
           <Account />
         </header>
+
+        {page === 'Setup Garage' && <OpenSourceNotice garage />}
 
         {page==='Dashboard'&&cloudUser&&<WarningNotice restrictions={restrictions}/>}
         {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
@@ -1361,6 +1364,7 @@ const nextRecords = [
             </button>
           </section>
         ))}
+        <OpenSourceNotice />
       </main>
     </div>
   )

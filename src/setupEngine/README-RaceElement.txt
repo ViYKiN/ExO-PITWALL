@@ -21,4 +21,5 @@ The revised Mustang brake bias formula matches the available reference values, b
 Setup files are processed temporarily in the browser.
 Original uploaded files are not modified.
 
-ExOPITWALL is free, open-source and donation-supported.
+Setup Garage remains free on the official ExOPITWALL hosted service.
+ExOPITWALL remains open source under GPL v3; optional paid hosted services may be offered in future.
