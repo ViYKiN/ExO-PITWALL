@@ -107,7 +107,7 @@ export default function Leaderboards(){
     try{
       const {data,error}=await supabase.rpc('get_public_leaderboard_driver',{p_driver_id:row.driverId,p_page:profilePage})
       if(error)throw new Error('Could not load this member’s shared personal bests. Try again.')
-      if(!data||!Array.isArray(data.laps))throw new Error('This driver no longer has public eligible laps.')
+      if(!data||!Array.isArray(data.laps))throw new Error('This driver no longer has eligible shared laps.')
       if(current===profileGeneration.current)setDetail({kind:'profile',driverId:row.driverId,name:row.name,loading:false,error:'',data})
     }catch(e){
       if(current===profileGeneration.current)setDetail({kind:'profile',driverId:row.driverId,name:row.name,loading:false,error:e.message,data:null})
@@ -160,7 +160,7 @@ export default function Leaderboards(){
       {error?<p role="alert" className="lb-error">{error}</p>:
        !data?<p className="lb-empty">Loading leaderboards…</p>:
        !data.configured?<p className="lb-empty">Rankings will open when staff configure a verification threshold for this category.</p>:
-       !currentRows.length?<p className="lb-empty">{search.trim()?'No drivers match your search.':'No eligible public laps yet.'}</p>:
+       !currentRows.length?<p className="lb-empty">{search.trim()?'No drivers match your search.':'No eligible shared laps yet.'}</p>:
        <div className="lb-table-wrap"><table className="lb-table">
          <thead><tr><th>Pos</th><th>Driver / platform</th><th>Car</th><th>Lap time</th><th>Gap</th><th>Verification</th><th>Action</th></tr></thead>
          <tbody>{currentRows.map(row=><tr key={row.driverId} className={row.isMe?'lb-your-row':''}>
@@ -175,7 +175,7 @@ export default function Leaderboards(){
          </tr>)}</tbody>
        </table></div>}
       {data?.configured&&<Paging page={data.page} pageSize={data.pageSize} total={data.matching} loading={loading} onPage={next=>{closeDetail();setPage(next)}}/>}
-      <p className="lb-foot">One personal best per driver. Only eligible, publicly shared laps are shown.</p>
+      <p className="lb-foot">One personal best per driver. Only eligible laps shared with members are shown.</p>
       {id&&data?.configured&&!me&&<p className="lb-foot">Your lap is not currently ranked. Check your visibility and verification status in Personal Bests.</p>}
     </section>
     {me&&data.rivals.length>0&&<section className="panel lb-panel">
@@ -184,7 +184,7 @@ export default function Leaderboards(){
     </section>}
     {detail&&<section ref={detailRef} className="panel lb-panel lb-detail">
       <div className="panel-heading lb-panel-heading"><div><h2>{detail.kind==='compare'?'Lap comparison':`${detail.data?.name||detail.name} — Shared personal bests`}</h2>
-        <p>{detail.kind==='compare'?`${detail.category.game} · ${detail.category.track} · ${detail.category.carClass} · ${detail.category.conditions}`:'Public personal bests'}</p></div><button type="button" className="secondary-button" onClick={closeDetail}>Close</button></div>
+        <p>{detail.kind==='compare'?`${detail.category.game} · ${detail.category.track} · ${detail.category.carClass} · ${detail.category.conditions}`:'Member-shared personal bests'}</p></div><button type="button" className="secondary-button" onClick={closeDetail}>Close</button></div>
       {detail.kind==='compare'?<>
         <div className="lb-compare-grid">{[detail.mine,detail.driver].map(row=><div key={row.driverId} className="lb-compare-driver">
           <strong>{row.name}{row.isMe?' (You)':''}</strong><small>{platformLabel(row.platform)} · {row.car}</small>
@@ -192,7 +192,7 @@ export default function Leaderboards(){
         </div>)}</div>
         <p className="lb-comparison-note">{detail.mine.lapMs===detail.driver.lapMs?'Equal lap times.':`${detail.driver.name} is ${abs(detail.mine.lapMs-detail.driver.lapMs)} ${detail.mine.lapMs>detail.driver.lapMs?'faster':'slower'} than your lap.`}</p>
       </>:detail.loading?<p className="lb-muted">Loading shared personal bests…</p>:detail.error?<p className="lb-error" role="alert">{detail.error}</p>:<>
-        <p className="lb-muted lb-profile-count">{detail.data.total} eligible public personal best{detail.data.total===1?'':'s'}</p>
+        <p className="lb-muted lb-profile-count">{detail.data.total} eligible shared personal best{detail.data.total===1?'':'s'}</p>
         <div className="lb-profile-laps">{detail.data.laps.map(lap=><article key={JSON.stringify([lap.game,lap.car_class,lap.track,lap.conditions])} className="lb-profile-lap">
           <div><small>{lap.game} · {lap.car_class}</small><strong>{lap.track}</strong><span>{lap.car} · {lap.conditions} · {platformLabel(lap.platform)}</span></div>
           <div><strong className="lb-lap-time">{fmt(lap.lap_ms)}</strong><VerificationBadge verified={lap.verified}/></div>

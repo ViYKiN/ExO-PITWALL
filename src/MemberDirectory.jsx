@@ -8,7 +8,7 @@ export function openMemberAccount(mode='login'){
 }
 export function MemberDirectoryInvite({compact=false}){
  return <section className={'mp-invite '+(compact?'mp-invite-compact':'panel')}>
-   <div><span className="mp-kicker">MEMBERS ONLY</span><h2>Meet the Pitwall community</h2><p>Driver profiles are available exclusively to registered, signed-in members. Create an account to explore the community and build your own driver profile.</p></div>
+   <div><span className="mp-kicker">MEMBERS ONLY</span><h2>Meet the Pitwall community</h2><p>{compact?'Create a free account to access Leaderboards, Drivers, Team Hub and lap verification.':'Driver profiles are available exclusively to registered, signed-in members. Create an account to explore the community and build your own driver profile.'}</p></div>
    <div className="mp-actions"><button type="button" className="mp-primary" onClick={()=>openMemberAccount('register')}>Create an account</button><button type="button" className="secondary-button" onClick={()=>openMemberAccount('login')}>Sign in</button></div>
  </section>
 }

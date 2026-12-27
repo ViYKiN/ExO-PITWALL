@@ -5,7 +5,9 @@ import { useThresholdStaff } from './ThresholdManagement'
 import AdminPanel from './AdminPanel'
 import Leaderboards from './Leaderboards'
 import MemberDirectory,{MemberDirectoryInvite} from './MemberDirectory'
-import {Journal,Strategy,Performance,Hardware,Team,Feedback,PBBackup} from './V5'
+import {accountRequiredPages,MemberAccessGate,useMemberAccess} from './MemberAccess'
+import MemberTeamHub from './MemberTeamHub'
+import {Journal,Strategy,Performance,Hardware,Feedback,PBBackup} from './V5'
 import { useState, useEffect } from 'react'
 import JSZip from 'jszip'
 import {
@@ -176,11 +178,12 @@ function App() {
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [page, setPage] = useState('Dashboard')
-  const verification = useLapVerification(page === 'Personal Bests')
+  const {id: cloudUser} = useCloud()
+  const memberAccess = useMemberAccess(cloudUser)
+  const verification = useLapVerification(page === 'Personal Bests' && memberAccess.allowed)
   const thresholdStaff = useThresholdStaff()
   const [adminTool, setAdminTool] = useState(null)
   const [records, setRecords] = useCloudRecords(storageKey)
-  const {id: cloudUser} = useCloud()
   const [journalRecords] = useCloudRecords("exo-journal-v1")
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
@@ -495,12 +498,13 @@ const nextRecords = [
             <button
               key={section.name}
               className={page === section.name ? 'active' : ''}
+              aria-label={section.name+(accountRequiredPages.has(section.name)&&!memberAccess.allowed?' — registered members only':'')}
               onClick={() => navigate(section.name)}
             >
-              {section.icon} {section.name}
+              {section.icon} {section.name}{accountRequiredPages.has(section.name)&&!memberAccess.allowed&&<span className="ma-nav-lock" aria-hidden="true">🔒</span>}
             </button>
           ))}
-          {thresholdStaff.allowed && <button
+          {memberAccess.allowed && thresholdStaff.allowed && <button
             className={page === 'Admin Panel' ? 'active' : ''}
             onClick={() => navigate('Admin Panel')}
           >🛡 Admin Panel</button>}
@@ -521,7 +525,7 @@ const nextRecords = [
           <Account />
         </header>
 
-        {page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? <AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/> : page === 'Dashboard' ? (
+        {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
           <>
             <section className="welcome">
               <div className="eyebrow">DRIVER OVERVIEW</div>
@@ -894,7 +898,7 @@ const nextRecords = [
               </section>
             )}
 
-            <DetachedVerificationRequests records={records} verification={verification}/>
+            {memberAccess.allowed?<DetachedVerificationRequests records={records} verification={verification}/>:<MemberAccessGate feature="Lap Verification" access={memberAccess} compact/>}
             <section className="panel">
               <div className="panel-heading">
                 <h2>Personal Bests</h2>
@@ -1097,7 +1101,7 @@ const nextRecords = [
                         <p className="record-notes">{record.notes}</p>
                       )}
 
-                      <LapVerificationControls record={record} verification={verification}/>
+                      {memberAccess.allowed&&<LapVerificationControls record={record} verification={verification}/>}
                       <div className="record-actions">
                         <button
                           className="secondary-button"
@@ -1343,7 +1347,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : page === 'Race Strategy' ? <Strategy/> : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <Team/> : page === 'Feedback' ? <Feedback/> : (
+) : page === 'Race Strategy' ? <Strategy/> : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser}/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
             <p>This feature is currently under development.</p>

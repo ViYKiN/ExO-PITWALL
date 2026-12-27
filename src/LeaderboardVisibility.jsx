@@ -45,7 +45,7 @@ export default function LeaderboardVisibility({userId, disabled=false, unsaved=f
         throw new Error('Could not save leaderboard visibility. Please try again.')
       }
       if(typeof data!=='boolean'||data!==value)throw new Error('Could not confirm your visibility setting. Refresh before trying again.')
-      setEnabled(data);setNotice(data?'Your eligible laps can now appear publicly.':'Your laps have been removed from the public leaderboards.')
+      setEnabled(data);setNotice(data?'Your eligible laps can now appear on the member leaderboards.':'Your laps have been removed from the leaderboards.')
       window.dispatchEvent(new CustomEvent(leaderboardVisibilityEvent,{detail:{userId}}))
     }catch(e){setError(e.message)}
     finally{locked.current=false;setBusy(false);onBusy(false)}
@@ -54,12 +54,12 @@ export default function LeaderboardVisibility({userId, disabled=false, unsaved=f
   if(!userId)return <p className="lb-visibility-note">Sign in and save your driver profile to share your personal bests.</p>
   return <div className="lb-visibility-control">
     <h3>Leaderboard visibility</h3>
-    <p className="lb-visibility-note">Choose whether your saved driver name and eligible lap details appear on the public leaderboards. This is separate from your member-only driver profile and uses your driver name. Your journal, setups, Discord details and video evidence stay private.</p>
+    <p className="lb-visibility-note">Choose whether your saved driver name and eligible lap details appear on the member-only leaderboards. This is separate from your member-only driver profile and uses your driver name. Your journal, setups, Discord details and video evidence stay private.</p>
     {enabled===null?
       error?<button className="secondary-button" type="button" onClick={refresh}>Retry visibility check</button>:<p className="lb-visibility-note">Loading visibility…</p>:
-      <label className="lb-visibility-toggle"><input type="checkbox" checked={enabled} disabled={disabled||busy||(unsaved&&!enabled)} onChange={e=>save(e.target.checked)}/><span>{busy?'Saving visibility…':'Show my personal bests publicly'}</span></label>
+      <label className="lb-visibility-toggle"><input type="checkbox" checked={enabled} disabled={disabled||busy||(unsaved&&!enabled)} onChange={e=>save(e.target.checked)}/><span>{busy?'Saving visibility…':'Show my personal bests to members'}</span></label>
     }
-    {unsaved&&!enabled&&<p className="lb-visibility-note">Save your profile changes before enabling public laps.</p>}
+    {unsaved&&!enabled&&<p className="lb-visibility-note">Save your profile changes before sharing laps with members.</p>}
     {error&&<p className="lb-error" role="alert">{error}</p>}
     {notice&&<p className="lb-success" role="status">{notice}</p>}
   </div>
