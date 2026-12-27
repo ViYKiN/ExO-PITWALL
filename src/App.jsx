@@ -4,6 +4,7 @@ import { useLapVerification, LapVerificationControls, DetachedVerificationReques
 import { useThresholdStaff } from './ThresholdManagement'
 import AdminPanel from './AdminPanel'
 import Leaderboards from './Leaderboards'
+import MemberDirectory,{MemberDirectoryInvite} from './MemberDirectory'
 import {Journal,Strategy,Performance,Hardware,Team,Feedback,PBBackup} from './V5'
 import { useState, useEffect } from 'react'
 import JSZip from 'jszip'
@@ -24,6 +25,7 @@ import './App.css'
 const sections = [
   { icon: '⏱', name: 'Personal Bests', description: 'Record and track your fastest laps' },
   { icon: '🏆', name: 'Leaderboards', description: 'Compare your pace with the Pitwall community' },
+  { icon: '👤', name: 'Drivers', description: 'Explore member-only driver profiles' },
   { icon: '⛽', name: 'Race Strategy', description: 'Calculate fuel, tyres and pit stops' },
   { icon: '🔧', name: 'Setup Garage', description: 'Import, store and compare setups' },
   { icon: '📖', name: 'Driver Journal', description: 'Log your sessions and feedback' },
@@ -519,13 +521,14 @@ const nextRecords = [
           <Account />
         </header>
 
-        {page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? <AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/> : page === 'Dashboard' ? (
+        {page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? <AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/> : page === 'Dashboard' ? (
           <>
             <section className="welcome">
               <div className="eyebrow">DRIVER OVERVIEW</div>
               <h2>Welcome to your garage.</h2>
               <p>Manage your racing performance in one place.</p>
             </section>
+            {!cloudUser&&<MemberDirectoryInvite compact/>}
 
             <div className="stats">
               {[

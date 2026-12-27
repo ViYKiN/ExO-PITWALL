@@ -5,6 +5,8 @@ import {useCloud} from './Cloud'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import './Account.css'
+import './MemberProfiles.css'
+import MemberProfilePrivacy from './MemberProfilePrivacy'
 import DriverProfile from './DriverProfile'
 import MemberWarnings from './MemberWarnings'
 
@@ -59,6 +61,17 @@ export default function Account() {
     window.addEventListener('exo-open-warnings',openWarnings)
     return()=>window.removeEventListener('exo-open-warnings',openWarnings)
   },[session?.user.id,mode,busy])
+  useEffect(()=>{
+    const openMemberAccount=e=>{
+      if(!ready||busy||mode==='update')return
+      const target=e.detail?.mode
+      if(session?.user.id){if(target!=='profile')return;setMode('login');setPage('profile')}
+      else {if(!['login','register'].includes(target))return;setMode(target);setPage('home');setPassword('')}
+      setError('');setMessage('');setDeleting(false);setDeletePassword('');setConfirmation('');setRestoreFile(null);setOpen(true)
+    }
+    window.addEventListener('exo-open-member-account',openMemberAccount)
+    return()=>window.removeEventListener('exo-open-member-account',openMemberAccount)
+  },[session?.user.id,ready,busy,mode])
   useEffect(()=>{if(restoreFile)restoreSection.current?.scrollIntoView({behavior:'smooth',block:'end'})},[restoreFile])
   useEffect(()=>{if(error)notify(error,'error')},[error])
   useEffect(()=>{if(message&&message!=='Backup restored.')notify(message);else if(message==='Backup restored.'&&!cloud.pending&&!cloud.failed)notify('Backup restored successfully.')},[message,cloud.pending,cloud.failed])
@@ -95,6 +108,8 @@ export default function Account() {
         <div className="account-top"><span className="eyebrow">ExOPITWALL ACCOUNT</span><button type="button" aria-label="Close account" disabled={busy||mode==='update'} onClick={()=>setOpen(false)}>×</button></div>
         <h2 id="account-heading">{mode==='update'?'Choose a new password':session?({home:'My Account',profile:'Driver Profile',warnings:'Warnings & Restrictions',backup:'Backup & Restore',settings:'Account Settings'}[page]):mode==='register'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
         <p className="account-note">{session?'Your records are automatically saved online.':'Sign in to save your records online. Guest records stay on this device.'}</p>
+        {!session&&mode==='login'&&<p className="mp-registration-note"><strong>Member-only driver profiles.</strong> Sign in or create an account to browse driver profiles.</p>}
+        {!session&&mode==='register'&&<div className="mp-policy mp-register-policy"><strong>What other members can see</strong><p>Registering creates your account. Your driver profile only appears when you save it. Guests cannot view driver profiles.</p><MemberProfilePrivacy/></div>}
         {session&&mode!=='update'?<>{page!=='home'&&<button className="account-back" disabled={busy} onClick={()=>{setPage('home');setError('');setMessage('');setRestoreFile(null);setDeleting(false);setDeletePassword('');setConfirmation('')}}>← My Account</button>}{page==='home'&&<><p className="account-email">{session.user.email}</p><div className="account-menu">{[['profile','Driver Profile'],['warnings','Warnings & Restrictions'],['backup','Backup & Restore'],['settings','Account Settings']].map(([key,label])=><button key={key} className="account-secondary" onClick={()=>setPage(key)}>{label}<span aria-hidden="true">›</span></button>)}</div><button className="account-primary" disabled={busy||cloud.pending>0} onClick={logout}>Sign Out</button></>}{page==='profile'&&<DriverProfile userId={session.user.id} onBusy={setBusy}/>}{page==='warnings'&&<MemberWarnings restrictions={cloud.restrictions||[]}/>}</>:<form onSubmit={submit}>
           {mode!=='update'&&<label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>}
           {mode!=='reset'&&<label>Password<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} required minLength={mode==='login'?undefined:8} value={password} onChange={e=>setPassword(e.target.value)}/></label>}

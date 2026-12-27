@@ -4,6 +4,8 @@ import DriverAvatar from './DriverAvatar'
 import {notify} from './Notifications'
 import {useEffect,useId,useState} from 'react'
 import './DriverProfile.css'
+import './MemberProfiles.css'
+import MemberProfilePrivacy from './MemberProfilePrivacy'
 import {supabase} from './supabase'
 import {games} from './simData'
 const platforms=['PS5','Xbox','PC']
@@ -17,11 +19,69 @@ const normalizeNationality=value=>validNationalities.has(value)?value:''
 const blank={driver_name:'',nationality:'',platforms:[],gamertags:{},primary_simulator:''}
 export default function DriverProfile({userId,onBusy}){
  const [profile,setProfile]=useState(blank),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[saving,setSaving]=useState(false),[avatarBusy,setAvatarBusy]=useState(false),[discordBusy,setDiscordBusy]=useState(false),[visibilityBusy,setVisibilityBusy]=useState(false),[unsaved,setUnsaved]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('')
- useEffect(()=>{let active=true;supabase.from('driver_profiles').select('driver_name,nationality,platforms,gamertags,primary_simulator').eq('user_id',userId).maybeSingle().then(({data,error})=>{if(!active)return;if(error){setFailed(true);setError('Could not load your profile. Reopen this page to retry.')}else if(data)setProfile({...data,nationality:normalizeNationality(data.nationality)});setLoading(false)});return()=>{active=false}},[userId])
+ const [publication,setPublication]=useState(null),[displayMode,setDisplayMode]=useState(''),[acknowledged,setAcknowledged]=useState(false)
+ useEffect(()=>{
+  let active=true
+  Promise.all([
+   supabase.from('driver_profiles').select('driver_name,nationality,platforms,gamertags,primary_simulator').eq('user_id',userId).maybeSingle(),
+   supabase.rpc('get_my_member_profile_settings')
+  ]).then(([profileResult,publicResult])=>{
+   if(!active)return
+   if(profileResult.error||publicResult.error||typeof publicResult.data?.published!=='boolean'){setFailed(true);setError('Could not load your profile. Reopen this page to retry.');return}
+   const saved=profileResult.data
+   if(saved)setProfile({...blank,driver_name:typeof saved.driver_name==='string'?saved.driver_name:'',nationality:normalizeNationality(saved.nationality),primary_simulator:typeof saved.primary_simulator==='string'?saved.primary_simulator:'',platforms:Array.isArray(saved.platforms)?saved.platforms.filter(p=>platforms.includes(p)):[],gamertags:Object.fromEntries(platforms.map(p=>[p,typeof saved.gamertags?.[p]==='string'?saved.gamertags[p]:'']))})
+   setPublication(publicResult.data);setDisplayMode(publicResult.data.display_mode||'');setAcknowledged(publicResult.data.published)
+  }).catch(()=>{if(active){setFailed(true);setError('Could not load your profile. Reopen this page to retry.')}}).finally(()=>{if(active)setLoading(false)})
+  return()=>{active=false}
+ },[userId])
  const change=(key,value)=>{setUnsaved(true);setProfile(p=>({...p,[key]:value}));setNotice('');setError('')}
- async function save(e){e.preventDefault();if(saving||failed||avatarBusy||discordBusy||visibilityBusy)return;setSaving(true);onBusy(true);setNotice('');setError('');try{const {error}=await supabase.from('driver_profiles').upsert({...profile,nationality:normalizeNationality(profile.nationality),driver_name:profile.driver_name.trim(),gamertags:Object.fromEntries(profile.platforms.map(p=>[p,(profile.gamertags[p]||'').trim()])),user_id:userId,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;setUnsaved(false);notify('Profile saved successfully.')}catch{setError('Could not save your profile. Please try again.');notify('Could not save your profile. Please try again.','error')}finally{setSaving(false);onBusy(false)}}
+ const choices=[['driver_name',profile.driver_name.trim()?'Driver name — '+profile.driver_name.trim():'Driver name'],...platforms.filter(p=>profile.platforms.includes(p)&&profile.gamertags[p]?.trim()).map(p=>[p,p+' gamertag — '+profile.gamertags[p].trim()])]
+ const validChoice=choices.some(([key])=>key===displayMode)
+ async function save(e){
+  e.preventDefault()
+  if(saving||failed||avatarBusy||discordBusy||visibilityBusy||!acknowledged||!validChoice||!publication)return
+  setSaving(true);onBusy(true);setNotice('');setError('')
+  let saved=false
+  try{
+   const result=await supabase.from('driver_profiles').upsert({...profile,nationality:normalizeNationality(profile.nationality),driver_name:profile.driver_name.trim(),gamertags:Object.fromEntries(profile.platforms.map(p=>[p,(profile.gamertags[p]||'').trim()])),user_id:userId,updated_at:new Date().toISOString()},{onConflict:'user_id'})
+   if(result.error)throw result.error
+   saved=true
+   const publicResult=await supabase.rpc('publish_my_member_profile',{p_display_mode:displayMode,p_acknowledged:true})
+   if(publicResult.error||publicResult.data?.published!==true||publicResult.data?.display_mode!==displayMode)throw Error()
+   setPublication(publicResult.data);setUnsaved(false);setNotice('Your member profile has been saved.')
+   window.dispatchEvent(new Event('exo-member-profile-saved'));notify('Profile saved successfully.')
+  }catch{
+   const message=saved?'Your account details were saved, but the member profile could not be updated. Select Save Profile to retry.':'Could not save your profile. Please try again.'
+   setError(message);notify(message,'error')
+  }finally{setSaving(false);onBusy(false)}
+ }
  if(loading)return <p className="account-note">Loading profile…</p>
- return <form onSubmit={save}><DriverAvatar key={userId} userId={userId} driverName={profile.driver_name} disabled={saving||failed||discordBusy||visibilityBusy} onBusy={busy=>{setAvatarBusy(busy);onBusy(busy)}}/><fieldset disabled={saving||failed||avatarBusy||discordBusy||visibilityBusy} className="driver-profile-fields"><label>Driver name<input maxLength={40} required value={profile.driver_name} onChange={e=>change('driver_name',e.target.value)}/></label><div className="driver-profile-choice"><span>Nationality</span><ProfileSelect value={profile.nationality} options={countries} placeholder="Select nationality" emptyLabel="No nationality" searchLabel="Search nationalities" onChange={v=>change('nationality',normalizeNationality(v))}/></div><label>Platforms</label><div className="profile-platforms">{platforms.map(p=><button key={p} type="button" aria-pressed={profile.platforms.includes(p)} onClick={()=>change('platforms',profile.platforms.includes(p)?profile.platforms.filter(x=>x!==p):[...profile.platforms,p])}>{p}</button>)}</div>{profile.platforms.map(p=><label key={p}>{p} Gamertag<input maxLength={80} value={profile.gamertags[p]||''} onChange={e=>change('gamertags',{...profile.gamertags,[p]:e.target.value})}/></label>)}<div className="driver-profile-choice"><span>Primary simulator</span><ProfileSelect value={profile.primary_simulator} options={Object.keys(games).map(g=>[g,g])} placeholder="Select simulator" emptyLabel="No simulator" searchLabel="Search simulators" onChange={v=>change('primary_simulator',v)}/></div><p className="account-note">Your profile details remain private unless you choose to share your driver name and eligible laps on the leaderboards.</p><button className="account-primary" disabled={saving}>{saving?'Saving…':'Save Profile'}</button></fieldset><DiscordLink key={userId} userId={userId} disabled={saving||avatarBusy||failed||visibilityBusy} unsaved={unsaved} onBusy={busy=>{setDiscordBusy(busy);onBusy(busy)}}/><div className="driver-leaderboard-visibility"><LeaderboardVisibility userId={userId} disabled={saving||avatarBusy||discordBusy||failed} unsaved={unsaved} onBusy={busy=>{setVisibilityBusy(busy);onBusy(busy)}}/></div>{error&&<p role="alert" className="account-error">{error}</p>}{notice&&<p role="status" className="account-success">{notice}</p>}</form>
+ if(failed)return <p role="alert" className="account-error">{error}</p>
+ return <form onSubmit={save}>
+  <div className="mp-policy">
+   <strong>Member profile visibility</strong>
+   <span className="mp-visibility">REGISTERED MEMBERS ONLY</span>
+   <MemberProfilePrivacy/>
+   {!publication?.published&&<label className="mp-ack"><input type="checkbox" required checked={acknowledged} disabled={saving} onChange={e=>{setAcknowledged(e.target.checked);setUnsaved(true)}}/><span>I understand that saving my profile shares only the details under “Shown to signed-in members”.</span></label>}
+   {publication?.published&&<p className="mp-visibility">Your member profile is published.</p>}
+  </div>
+  <DriverAvatar key={userId} userId={userId} driverName={profile.driver_name} disabled={saving||failed||discordBusy||visibilityBusy} onBusy={busy=>{setAvatarBusy(busy);onBusy(busy)}}/>
+  <fieldset disabled={saving||failed||avatarBusy||discordBusy||visibilityBusy} className="driver-profile-fields">
+   <label>Driver name<input maxLength={40} required value={profile.driver_name} onChange={e=>change('driver_name',e.target.value)}/></label>
+   <div className="driver-profile-choice"><span>Nationality</span><ProfileSelect value={profile.nationality} options={countries} placeholder="Select nationality" emptyLabel="No nationality" searchLabel="Search nationalities" onChange={v=>change('nationality',normalizeNationality(v))}/></div>
+   <label>Platforms</label><div className="profile-platforms">{platforms.map(p=><button key={p} type="button" aria-pressed={profile.platforms.includes(p)} onClick={()=>change('platforms',profile.platforms.includes(p)?profile.platforms.filter(x=>x!==p):[...profile.platforms,p])}>{p}</button>)}</div>
+   {profile.platforms.map(p=><label key={p}>{p} Gamertag<input maxLength={80} value={profile.gamertags[p]||''} onChange={e=>change('gamertags',{...profile.gamertags,[p]:e.target.value})}/></label>)}
+   <div className="driver-profile-choice"><span>Primary simulator</span><ProfileSelect value={profile.primary_simulator} options={Object.keys(games).map(g=>[g,g])} placeholder="Select simulator" emptyLabel="No simulator" searchLabel="Search simulators" onChange={v=>change('primary_simulator',v)}/></div>
+   <div className="mp-policy">
+    <label>Display name shown on member profiles<select required value={validChoice?displayMode:''} onChange={e=>{setDisplayMode(e.target.value);setUnsaved(true);setNotice('');setError('')}}><option value="" disabled>Choose your display name</option>{choices.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+    <p>Choose your driver name or one of your saved gamertags. Leaderboard sharing is a separate setting and currently uses your driver name.</p>
+   </div>
+   <button className="account-primary" disabled={saving||!acknowledged||!validChoice}>{saving?'Saving…':'Save Profile'}</button>
+  </fieldset>
+  <DiscordLink key={userId} userId={userId} disabled={saving||avatarBusy||failed||visibilityBusy} unsaved={unsaved} onBusy={busy=>{setDiscordBusy(busy);onBusy(busy)}}/>
+  <div className="driver-leaderboard-visibility"><LeaderboardVisibility userId={userId} disabled={saving||avatarBusy||discordBusy||failed} unsaved={unsaved} onBusy={busy=>{setVisibilityBusy(busy);onBusy(busy)}}/></div>
+  {error&&<p role="alert" className="account-error">{error}</p>}{notice&&<p role="status" className="account-success">{notice}</p>}
+ </form>
 }
 
 function ProfileSelect({value,options,placeholder,emptyLabel,searchLabel,onChange}) {

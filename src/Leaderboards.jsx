@@ -100,11 +100,13 @@ export default function Leaderboards(){
   function closeDetail(){profileGeneration.current++;setDetail(null)}
 
   async function openProfile(row,profilePage=1){
+    if(!id){window.dispatchEvent(new CustomEvent('exo-open-member-account',{detail:{mode:'register'}}));return}
+
     const current=++profileGeneration.current
     setDetail({kind:'profile',driverId:row.driverId,name:row.name,loading:true,error:'',data:null})
     try{
       const {data,error}=await supabase.rpc('get_public_leaderboard_driver',{p_driver_id:row.driverId,p_page:profilePage})
-      if(error)throw new Error('Could not load the public driver profile. Try again.')
+      if(error)throw new Error('Could not load this member’s shared personal bests. Try again.')
       if(!data||!Array.isArray(data.laps))throw new Error('This driver no longer has public eligible laps.')
       if(current===profileGeneration.current)setDetail({kind:'profile',driverId:row.driverId,name:row.name,loading:false,error:'',data})
     }catch(e){
@@ -164,7 +166,7 @@ export default function Leaderboards(){
          <tbody>{currentRows.map(row=><tr key={row.driverId} className={row.isMe?'lb-your-row':''}>
            <td className={`lb-rank ${row.position<=3?'lb-podium':''}`}>{row.position}</td>
            <td className="lb-driver-cell"><div className="lb-driver"><span className="lb-avatar" aria-hidden="true">{initials(row.name)}</span>
-             <div><button type="button" className="lb-driver-name" onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row.platform)}</small></div>
+             <div><button type="button" className="lb-driver-name" title={id?'View shared personal bests':'Sign in or register to view driver details'} onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row.platform)}</small></div>
            </div></td>
            <td className="lb-car">{row.car}</td><td className="lb-lap-time">{fmt(row.lapMs)}</td>
            <td className="lb-delta">{row.gapMs===0?'—':delta(row.gapMs)}</td>
@@ -181,7 +183,7 @@ export default function Leaderboards(){
       <div className="lb-rivals">{data.rivals.map(renderRival)}</div>
     </section>}
     {detail&&<section ref={detailRef} className="panel lb-panel lb-detail">
-      <div className="panel-heading lb-panel-heading"><div><h2>{detail.kind==='compare'?'Lap comparison':`${detail.data?.name||detail.name} — Driver profile`}</h2>
+      <div className="panel-heading lb-panel-heading"><div><h2>{detail.kind==='compare'?'Lap comparison':`${detail.data?.name||detail.name} — Shared personal bests`}</h2>
         <p>{detail.kind==='compare'?`${detail.category.game} · ${detail.category.track} · ${detail.category.carClass} · ${detail.category.conditions}`:'Public personal bests'}</p></div><button type="button" className="secondary-button" onClick={closeDetail}>Close</button></div>
       {detail.kind==='compare'?<>
         <div className="lb-compare-grid">{[detail.mine,detail.driver].map(row=><div key={row.driverId} className="lb-compare-driver">
@@ -189,7 +191,7 @@ export default function Leaderboards(){
           <strong className="lb-lap-time">{fmt(row.lapMs)}</strong><VerificationBadge verified={row.verified}/>
         </div>)}</div>
         <p className="lb-comparison-note">{detail.mine.lapMs===detail.driver.lapMs?'Equal lap times.':`${detail.driver.name} is ${abs(detail.mine.lapMs-detail.driver.lapMs)} ${detail.mine.lapMs>detail.driver.lapMs?'faster':'slower'} than your lap.`}</p>
-      </>:detail.loading?<p className="lb-muted">Loading driver profile…</p>:detail.error?<p className="lb-error" role="alert">{detail.error}</p>:<>
+      </>:detail.loading?<p className="lb-muted">Loading shared personal bests…</p>:detail.error?<p className="lb-error" role="alert">{detail.error}</p>:<>
         <p className="lb-muted lb-profile-count">{detail.data.total} eligible public personal best{detail.data.total===1?'':'s'}</p>
         <div className="lb-profile-laps">{detail.data.laps.map(lap=><article key={JSON.stringify([lap.game,lap.car_class,lap.track,lap.conditions])} className="lb-profile-lap">
           <div><small>{lap.game} · {lap.car_class}</small><strong>{lap.track}</strong><span>{lap.car} · {lap.conditions} · {platformLabel(lap.platform)}</span></div>
