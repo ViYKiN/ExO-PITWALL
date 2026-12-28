@@ -8,6 +8,7 @@ import './MemberProfiles.css'
 import MemberProfilePrivacy from './MemberProfilePrivacy'
 import {supabase} from './supabase'
 import {games} from './simData'
+import {hasPromotion,PROMOTION_MESSAGE} from './contentPolicy.js'
 const platforms=['PS5','Xbox','PC']
 const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
 const countryCodes='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ')
@@ -40,6 +41,7 @@ export default function DriverProfile({userId,onBusy}){
  async function save(e){
   e.preventDefault()
   if(saving||failed||avatarBusy||discordBusy||visibilityBusy||!acknowledged||!validChoice||!publication)return
+  if([profile.driver_name,...profile.platforms.map(p=>profile.gamertags[p])].some(hasPromotion)){setError(PROMOTION_MESSAGE);return}
   setSaving(true);onBusy(true);setNotice('');setError('')
   let saved=false
   try{
@@ -74,7 +76,7 @@ export default function DriverProfile({userId,onBusy}){
    <div className="driver-profile-choice"><span>Primary simulator</span><ProfileSelect value={profile.primary_simulator} options={Object.keys(games).map(g=>[g,g])} placeholder="Select simulator" emptyLabel="No simulator" searchLabel="Search simulators" onChange={v=>change('primary_simulator',v)}/></div>
    <div className="mp-policy">
     <label>Display name shown on member profiles<select required value={validChoice?displayMode:''} onChange={e=>{setDisplayMode(e.target.value);setUnsaved(true);setNotice('');setError('')}}><option value="" disabled>Choose your display name</option>{choices.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-    <p>Choose your driver name or one of your saved gamertags. Leaderboard sharing is a separate setting and currently uses your driver name.</p>
+    <p>Choose your driver name or one of your saved gamertags. Leaderboard sharing is a separate setting and currently uses your driver name.</p><p>{PROMOTION_MESSAGE}</p>
    </div>
    <button className="account-primary" disabled={saving||!acknowledged||!validChoice}>{saving?'Saving…':'Save Profile'}</button>
   </fieldset>

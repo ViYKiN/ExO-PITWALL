@@ -5,9 +5,9 @@ import {useCloud} from './Cloud'
 import './DriverAvatar.css'
 import './ProfilePictureReports.css'
 
-const RULES_VERSION=1
+const SUPPORTED_RULES_VERSIONS=[1,2]
 const kinds=['image/jpeg','image/png','image/webp']
-async function encodePicture(file) {
+export async function encodePicture(file) {
  if(!kinds.includes(file.type)||!file.size||file.size>10*1024*1024)throw Error('Choose a JPG, PNG or WebP image smaller than 10 MB.')
  const url=URL.createObjectURL(file)
  try{
@@ -32,7 +32,7 @@ const allowedErrors=new Set(['Profile picture uploads are restricted.','This pic
 const src=image=>image?'data:image/jpeg;base64,'+image:''
 export default function DriverAvatar({userId,driverName,disabled,onBusy}){
  const restricted=useCloud()?.restrictions?.some(r=>r.feature==='avatar'||r.feature==='full')
- const [picture,setPicture]=useState(''),[legacy,setLegacy]=useState(null),[legacyUrl,setLegacyUrl]=useState(''),[loading,setLoading]=useState(true),[loadFailed,setLoadFailed]=useState(false),[accepted,setAccepted]=useState(false),[showRules,setShowRules]=useState(true),[operation,setOperation]=useState(''),[error,setError]=useState('')
+ const [picture,setPicture]=useState(''),[legacy,setLegacy]=useState(null),[legacyUrl,setLegacyUrl]=useState(''),[loading,setLoading]=useState(true),[loadFailed,setLoadFailed]=useState(false),[accepted,setAccepted]=useState(false),[rulesVersion,setRulesVersion]=useState(1),[showRules,setShowRules]=useState(true),[operation,setOperation]=useState(''),[error,setError]=useState('')
  const input=useRef(null),locked=useRef(false),alive=useRef(false)
  useEffect(()=>{
   alive.current=true;let cancelled=false
@@ -45,9 +45,9 @@ export default function DriverAvatar({userId,driverName,disabled,onBusy}){
     setPicture(data.image||'');setLegacy(null)
     const rules=await supabase.rpc('get_my_profile_picture_rules')
     if(rules.error||typeof rules.data?.accepted!=='boolean')throw Error()
-    if(rules.data.version!==RULES_VERSION)throw Error('Reload the website to read the latest profile picture rules.')
+    if(!SUPPORTED_RULES_VERSIONS.includes(rules.data.version))throw Error('Reload the website to read the latest profile picture rules.')
     if(cancelled)return
-    setAccepted(rules.data.accepted===true);setShowRules(rules.data.accepted!==true)
+    setRulesVersion(rules.data.version);setAccepted(rules.data.accepted===true);setShowRules(rules.data.accepted!==true)
     // Existing private pictures are NOT published automatically.
     if(!data.initialized&&!restricted){
      const storage=supabase.storage.from('driver-avatars')
@@ -83,7 +83,7 @@ export default function DriverAvatar({userId,driverName,disabled,onBusy}){
  }
  async function acceptRules(){
   await perform('Saving acceptance…',async()=>{
-   const {data,error}=await supabase.rpc('accept_my_profile_picture_rules',{p_version:RULES_VERSION})
+   const {data,error}=await supabase.rpc('accept_my_profile_picture_rules',{p_version:rulesVersion})
    if(error||data!==true)throw Error('Could not accept the rules. Reload your profile and try again.')
    if(alive.current){setAccepted(true);setShowRules(false)}
   })
@@ -111,7 +111,7 @@ export default function DriverAvatar({userId,driverName,disabled,onBusy}){
    <p className="account-note">{loading?'Loading picture…':operation||'JPG, PNG or WebP. Cropped and saved automatically.'}</p>
   </div>
   {accepted&&!showRules?<div className="driver-avatar-accepted"><span>✓ Profile picture rules accepted</span><button type="button" className="secondary-button" onClick={()=>setShowRules(true)}>View rules</button></div>:<div className="driver-avatar-rules"><div className="driver-avatar-rule-head"><strong>Profile picture rules</strong>{accepted&&<button type="button" className="secondary-button" onClick={()=>setShowRules(false)}>Hide rules</button>}</div>
-   <p>Only use pictures you have permission to share. Nudity, sexual content, racism, discrimination, harassment and graphic violence are not allowed.</p>
+   <p>Only use pictures you have permission to share. Nudity, sexual content, racism, discrimination, harassment and graphic violence are not allowed. Advertising, promotional images, QR codes, Discord invitations and external links are prohibited.</p>
    <p>If staff confirm a violation, your picture will be removed. You will receive a six-week upload ban and one profile picture warning strike.</p>
    <p><strong>Three active profile picture strikes result in an indefinite account suspension.</strong> Strikes last 12 weeks. A new strike in this category restarts the 12-week period.</p>
    <p>Other signed-in members can view and report your published picture. Reported pictures are retained privately for staff review.</p>

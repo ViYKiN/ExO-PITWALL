@@ -1,0 +1,72 @@
+/* Reuse established V5 colours, panels, type, button classes and spacing. */
+.team-tabbar{max-width:1100px}
+.team-header{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
+.team-header h3{margin:0 0 4px}
+.team-header p,.team-row p{margin:4px 0;color:var(--muted)}
+.team-badge{display:grid;place-items:center;min-width:64px;max-width:152px;min-height:56px;padding:8px;background:var(--background);color:var(--accent);border:1px solid var(--accent);border-radius:8px;font-weight:800;overflow-wrap:anywhere;text-align:center}
+.team-header small,.team-about{color:var(--muted)}
+.team-about{white-space:pre-wrap;overflow-wrap:anywhere}
+.team-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border:1px solid var(--border)}
+.team-row>div{min-width:0;overflow-wrap:anywhere}
+.team-invite .team-row{padding:10px;border:0;border-bottom:1px solid var(--border)}
+.team-search{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}
+.team-search .v5-field{flex:1;min-width:180px}
+.team-search button{margin-bottom:10px}
+.team-panel .ma-team-actions{align-items:center}
+@media(max-width:550px){.team-search .v5-field{flex-basis:100%;min-width:0}.team-row{align-items:flex-start}.team-badge{min-width:56px}}
+.team-badge:has(img){padding:0;width:64px;height:64px;min-height:64px;overflow:hidden}
+.team-badge img{width:100%;height:100%;object-fit:cover;display:block}
+.team-options{border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;gap:12px;flex-wrap:wrap}
+.team-options label,.team-check,.team-logo-controls label:not(.v5-field){display:flex;gap:8px;align-items:center}
+.team-options legend{color:var(--muted)}
+.team-options input,.team-check input,.team-logo-controls input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.team-public-laps,.team-logo-controls{margin:12px 0}
+.team-public-laps .team-row{margin:8px 0}
+
+/* Team profile: consistent spacing and clear separation of public and management views. */
+.team-profile-shell{padding:24px}
+.team-profile-hero{display:flex;align-items:center;gap:20px;min-width:0}
+.team-profile-logo{display:flex;flex-direction:column;align-items:center;gap:7px;flex:0 0 96px;align-self:flex-start}
+.team-profile-logo .team-badge{width:96px;height:96px;min-height:96px;min-width:96px;max-width:96px;border-radius:10px;font-size:19px}
+.team-profile-heading{flex:1;min-width:0}
+.team-profile-heading h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.2;overflow-wrap:anywhere}
+.team-profile-heading .team-profile-tag{font-size:14px;color:var(--muted);margin:7px 0 11px}
+.team-profile-status{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.team-status-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;background:#20262f;border:1px solid #353b45;border-radius:6px;color:#c8d3e0;font-size:12px;font-weight:600;line-height:1.4}
+.team-status-open{background:#14241f;border-color:#29483c;color:#91d9b5}
+.team-profile-shell .team-report-link{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:3px 0;margin:0;cursor:pointer}
+.team-profile-shell .team-report-link:hover{color:var(--accent)}
+.team-profile-tabs{margin:20px 0 0;padding:14px 0;border-top:1px solid #353b45;border-bottom:1px solid #353b45;gap:8px}
+.team-profile-shell .team-profile-tabs button{margin:0;min-height:42px;padding:10px}
+.team-profile-content{display:grid;gap:18px;padding-top:20px;min-width:0}
+.team-profile-content h3{margin:0 0 8px;font-size:17px;color:var(--accent);line-height:1.3}
+.team-profile-content h4{margin:14px 0 8px;font-size:14px}
+.team-profile-content p{line-height:1.5;margin:6px 0}
+.team-profile-about .team-about{color:#dce4ef;line-height:1.6;margin:0}
+.team-profile-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.team-profile-meta>div{display:flex;flex-direction:column;gap:7px;min-width:0;border:1px solid #353b45;background:#14171d;border-radius:8px;padding:14px 16px}
+.team-profile-meta dt,.team-muted{font-size:13px;color:var(--muted)}
+.team-profile-meta dd{margin:0;color:#e3eaf3;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.team-profile-join:empty{display:none}
+.team-profile-join{display:grid;gap:8px}
+.team-profile-join>button{justify-self:start}
+.team-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.team-section-heading h3{margin:0}
+.team-section-heading>span:not(.team-status-chip):not(.team-badge){color:var(--muted);font-size:13px}
+.team-management-card{border:1px solid #353b45;border-radius:8px;background:#14171d;padding:16px;min-width:0;margin:0}
+.team-management-card .team-section-heading{margin-bottom:10px}
+.team-profile-content .team-row{margin:0;align-items:center}
+.team-profile-content .team-management-card .team-row{margin-top:10px}
+.team-profile-content .team-row p{font-size:13px}
+.team-profile-content .team-row .v5-inset{max-width:100%}
+.team-profile-content .ma-team-actions{gap:8px}
+.team-profile-content .primary-button,.team-profile-content .secondary-button,.team-profile-content .delete-button{min-height:36px;margin:0}
+.team-profile-content .team-management-card .ma-team-actions{margin-top:10px}
+.team-profile-content .team-logo-controls .driver-avatar-accepted,.team-profile-content .team-logo-controls .driver-avatar-rules{margin-top:12px}
+.team-profile-content .team-logo-controls .driver-avatar-rules p{margin:5px 0 0;font-size:12px}
+.team-profile-content .team-logo-controls .driver-avatar-rules>button{margin-top:12px}
+.team-danger-zone{border-color:#593742}
+.team-danger-zone h3{color:#f69a9a}
+.team-back{margin-bottom:15px}
+@media(max-width:650px){.team-profile-shell{padding:16px}.team-profile-hero{gap:14px}.team-profile-logo{flex-basis:72px}.team-profile-logo .team-badge{width:72px;height:72px;min-width:72px;min-height:72px}.team-profile-tabs button{flex:1 1 calc(50% - 8px)}.team-profile-content .team-row{align-items:flex-start}.team-profile-meta>div{padding:12px}}
+@media(max-width:390px){.team-profile-meta{grid-template-columns:1fr}}

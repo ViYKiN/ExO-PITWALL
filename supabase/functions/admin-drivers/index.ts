@@ -44,7 +44,7 @@ Deno.serve(async req=>{
     if(raw.length>8192)return reply("Request is too large.",413);
     let b:any;
     try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
-    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide"].includes(b.action))return reply("Invalid request.",400);
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide"].includes(b.action))return reply("Invalid request.",400);
 
     // Read live Discord membership/roles on EVERY call. No browser supplied
     // permission, role or staff identity is trusted.
@@ -101,6 +101,25 @@ Deno.serve(async req=>{
       if(!snowflake(guildInfo?.owner_id))throw new Error("Could not check server ownership.");
       if(targetMember&&(targetMember.user?.id!==targetId||!Array.isArray(targetMember.roles)))throw new Error("Could not check target authority.");
       return targetId!==guildInfo.owner_id&&targetId!==actorId&&authority(targetMember)<rank;
+    }
+    if(b.action==="team_logo_reports")return await result("exo_admin_team_logo_list",{p_page:validPage(b.page)});
+    if(b.action==="team_logo_report_detail"||b.action==="team_logo_report_decide"){
+      if(!uuid(b.reportId))return reply("Select a valid report.",400);
+      const row=await db.from("exo_team_logo_reports").select("team_id,uploader_id,status").eq("id",b.reportId).maybeSingle();
+      if(row.error||!row.data)return reply("Report unavailable.",404);
+      const owner=row.data.team_id?await db.from("exo_teams").select("owner_id").eq("id",row.data.team_id).maybeSingle():null;
+      if(owner?.error)return reply("Could not check team authority.",503);
+      const ownerId=owner?.data?.owner_id||null,uploaderId=row.data.uploader_id||null;
+      let canManageTarget=false;
+      try{canManageTarget=rank>=2&&row.data.status==="pending"&&(!ownerId||await targetCanBeManaged(ownerId))&&(!uploaderId||await targetCanBeManaged(uploaderId))}catch{}
+      if(b.action==="team_logo_report_detail"){
+        const detail=await db.rpc("exo_admin_team_logo_detail",{p_id:b.reportId});
+        if(detail.error||!detail.data)return reply("Could not load report.",503);
+        return reply("OK",200,{result:detail.data,role,canManageTarget});
+      }
+      if(!canManageTarget)return reply("Only authorised Founder or Admin may decide this report.",403);
+      if(b.confirmed!==true||typeof b.uphold!=="boolean"||typeof b.reason!=="string"||!b.reason.trim()||b.reason.trim().length>500)return reply("Confirm your decision and enter a reason.",400);
+      return await result("exo_admin_team_logo_decide",{p_id:b.reportId,p_uphold:b.uphold,p_reason:clean(b.reason,500),p_actor:actorId,p_expected_owner:ownerId,p_expected_uploader:uploaderId});
     }
     if(b.action==="picture_reports"){
       return await result("admin_picture_report_list",{p_status:["pending","upheld","dismissed","all"].includes(b.status)?b.status:"pending",p_page:validPage(b.page)});

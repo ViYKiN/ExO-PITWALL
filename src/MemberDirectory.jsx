@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useCloud} from './Cloud'
 import {supabase} from './supabase'
+import PublicDriverLaps,{InviteFromProfile} from './PublicDriverLaps'
 import {MemberPictureReport} from './ProfilePictureReports'
 import './MemberProfiles.css'
 
@@ -92,6 +93,8 @@ function Directory({userId}){
      <div className="mp-follow-row"><strong>{detail.follower_count??0} {(detail.follower_count??0)===1?'follower':'followers'}</strong>{!detail.mine&&<button className={detail.is_following?'secondary-button':'mp-primary'} type="button" aria-pressed={!!detail.is_following} disabled={followBusy} onClick={toggleFollow}>{followBusy?'Saving…':detail.is_following?'Unfollow':'Follow'}</button>}</div>
      {followError&&<p className="mp-error" role="alert">{followError}</p>}
      <RacingFields driver={detail}/>
+     <PublicDriverLaps key={detail.public_id} publicId={detail.public_id}/>
+     {!detail.mine&&<InviteFromProfile key={detail.public_id} publicId={detail.public_id}/>}
      {detailPicture&&<MemberPictureReport key={detailPicture.revision} driver={detail} picture={detailPicture}/>}
      {detail.mine&&<div className="mp-actions"><button className="secondary-button" type="button" onClick={()=>openMemberAccount('profile')}>Edit my profile</button></div>}
    </>}

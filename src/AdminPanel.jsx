@@ -1,5 +1,6 @@
 import {ThresholdManagement} from './ThresholdManagement'
 import DriverManagement from './DriverManagement'
+import TeamLogoReports from './TeamLogoReports'
 import ProfilePictureReports from './ProfilePictureReports'
 import './AdminPanel.css'
 
@@ -13,7 +14,7 @@ const categories = [
         allowed: staff => staff.allowed, render: staff => <ThresholdManagement staff={staff}/>}
     ],
   },
-  {name:'Moderation',tools:[{id:'picture-reports',title:'Profile Picture Reports',description:'Review reported profile pictures and resolve violations.',icon:'⚑',allowed:staff=>staff.allowed,render:()=> <ProfilePictureReports/>}]},
+  {name:'Moderation',tools:[{id:'picture-reports',title:'Profile Picture Reports',description:'Review reported profile pictures and resolve violations.',icon:'⚑',allowed:staff=>staff.allowed,render:()=> <ProfilePictureReports/>},{id:'team-logo-reports',title:'Team Logo Reports',description:'Review reported team profile pictures.',icon:'⚑',allowed:staff=>staff.allowed,render:()=> <TeamLogoReports/>}]},
   {name:'Driver Management',tools:[
     {id:'drivers',title:'Driver Directory',description:'View driver profiles, verification history and manage restrictions.',icon:'♟',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="drivers"/>},
     {id:'driver-activity',title:'Staff Activity Log',description:'Review website restriction actions and reasons.',icon:'≡',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="activity"/>}

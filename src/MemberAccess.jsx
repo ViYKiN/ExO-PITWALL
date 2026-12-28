@@ -6,7 +6,7 @@ import './MemberAccess.css'
 const descriptions={
  Leaderboards:'Compare your lap times, follow your rivals and see where you rank against other Pitwall drivers.',
  Drivers:'Explore driver profiles and meet the ExOPITWALL community.',
- 'Team Hub':'Create and manage your racing team drafts.',
+ 'Team Hub':'Create, discover and manage racing teams.',
  'Lap Verification':'Submit eligible laps for verification and track your requests.',
 }
 export const accountRequiredPages=new Set(['Leaderboards','Drivers','Team Hub'])

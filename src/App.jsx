@@ -8,6 +8,7 @@ import Leaderboards from './Leaderboards'
 import MemberDirectory,{MemberDirectoryInvite} from './MemberDirectory'
 import {accountRequiredPages,MemberAccessGate,useMemberAccess} from './MemberAccess'
 import MemberTeamHub from './MemberTeamHub'
+import {tabStorage,readChoice,saveChoice,captureTeamInvite,clearTeamInvite,inviteFromHash} from './teamNavigation'
 import {Journal,Strategy,Performance,Hardware,Feedback,PBBackup} from './V5'
 import { useState, useEffect } from 'react'
 import JSZip from 'jszip'
@@ -179,7 +180,15 @@ function App() {
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false)
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
-  const [page, setPage] = useState('Dashboard')
+  const [inviteToken,setInviteToken]=useState(()=>captureTeamInvite(window.location,window.history,tabStorage()))
+  const [page, setPage] = useState(()=>inviteToken?'Team Hub':readChoice(tabStorage(),'exo-active-page-v1',['Dashboard','Admin Panel','Feedback',...sections.map(s=>s.name)],'Dashboard'))
+  useEffect(()=>saveChoice(tabStorage(),'exo-active-page-v1',page),[page])
+  useEffect(()=>{
+    const onHash=()=>{if(inviteFromHash(window.location.hash)){setInviteToken(captureTeamInvite(window.location,window.history,tabStorage()));setPage('Team Hub')}}
+    window.addEventListener('hashchange',onHash)
+    return()=>window.removeEventListener('hashchange',onHash)
+  },[])
+  function dismissInvite(){clearTeamInvite(tabStorage(),window.location,window.history);setInviteToken(null)}
   const {id: cloudUser, restrictions} = useCloud()
   const memberAccess = useMemberAccess(cloudUser)
   const verification = useLapVerification(page === 'Personal Bests' && memberAccess.allowed)
@@ -529,6 +538,7 @@ const nextRecords = [
         {page === 'Setup Garage' && <OpenSourceNotice garage />}
 
         {page==='Dashboard'&&cloudUser&&<WarningNotice restrictions={restrictions}/>}
+        {page==='Team Hub'&&inviteToken&&!memberAccess.allowed&&<section className="panel"><h2>Team invitation received</h2><p>Sign in or register to review your invitation. If email confirmation opens another tab, reopen the original invitation link afterwards.</p><button type="button" className="secondary-button" onClick={dismissInvite}>Dismiss invitation</button></section>}
         {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
           <>
             <section className="welcome">
@@ -1352,7 +1362,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : page === 'Race Strategy' ? <Strategy/> : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser}/> : page === 'Feedback' ? <Feedback/> : (
+) : page === 'Race Strategy' ? <Strategy/> : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
             <p>This feature is currently under development.</p>
