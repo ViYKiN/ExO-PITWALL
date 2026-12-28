@@ -1,0 +1,16 @@
+.driver-pro-badge{display:inline-flex;align-items:center;vertical-align:middle;border:1px solid #00d4ff55;border-radius:5px;background:#00d4ff0d;color:var(--accent,#00d4ff);font-size:10px;font-weight:800;letter-spacing:.7px;line-height:1.4;padding:3px 7px;white-space:nowrap}
+.driver-pro-membership{background:var(--panel,#1a1e25);border:1px solid #00d4ff35;border-left:3px solid var(--accent,#00d4ff);border-radius:9px;padding:16px 20px;margin:0 0 20px}
+.driver-pro-membership-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.driver-pro-membership-head p{margin:5px 0 0;color:var(--muted,#9da4b0);font-size:13px}
+.driver-pro-state{color:#39e6a2;font-size:10px;font-weight:800;letter-spacing:.6px;border:1px solid #39e6a240;border-radius:4px;padding:4px 8px}
+.driver-pro-countdown{border-top:1px solid var(--border,#2b303a);margin-top:12px;padding-top:12px;display:grid;gap:7px}
+.driver-pro-countdown small{color:var(--muted,#9da4b0);font-size:12px}
+.driver-pro-countdown strong{font-size:21px;color:var(--accent,#00d4ff);font-variant-numeric:tabular-nums}
+.driver-pro-progress{height:5px;border-radius:4px;background:#303840;overflow:hidden}
+.driver-pro-progress i{height:100%;background:var(--accent,#00d4ff);display:block}
+.driver-pro-membership.expiring{border-color:#e9bd5055;border-left-color:#e9bd50}
+.driver-pro-membership.expiring .driver-pro-state,.driver-pro-membership.expiring .driver-pro-countdown strong{color:#e9bd50}
+.driver-pro-membership.expiring .driver-pro-state{border-color:#e9bd5055}
+.driver-pro-membership.expiring .driver-pro-progress i{background:#e9bd50}
+.driver-pro-membership.compact{padding:12px 14px;margin-bottom:16px}
+.mp-identity .driver-pro-badge{margin:4px 0}

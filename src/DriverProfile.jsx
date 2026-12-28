@@ -1,6 +1,7 @@
 import DiscordLink from './DiscordLink'
 import LeaderboardVisibility from './LeaderboardVisibility'
 import DriverAvatar from './DriverAvatar'
+import DriverProMembership from './DriverProMembership.jsx'
 import {notify} from './Notifications'
 import {useEffect,useId,useState} from 'react'
 import './DriverProfile.css'
@@ -60,6 +61,7 @@ export default function DriverProfile({userId,onBusy}){
  if(loading)return <p className="account-note">Loading profile…</p>
  if(failed)return <p role="alert" className="account-error">{error}</p>
  return <form onSubmit={save}>
+  <DriverProMembership userId={userId} compact/>
   <div className="mp-policy">
    <strong>Member profile visibility</strong>
    <span className="mp-visibility">REGISTERED MEMBERS ONLY</span>

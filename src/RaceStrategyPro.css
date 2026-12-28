@@ -1,0 +1,58 @@
+/* Uses existing ExOPITWALL panel, form, tab and button styling. */
+.pro-tabs{margin-bottom:20px}
+.pro-tabs button{display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.pro-tab-label{font-size:.72rem;letter-spacing:.04em;font-weight:800;color:var(--accent,#00d4ff);margin-left:5px}
+.pro-tabs .active .pro-tab-label{color:inherit}
+.pro-gate{text-align:center;display:flex;align-items:center;flex-direction:column;gap:14px;padding:36px 20px}
+.pro-lock{font-size:2rem}
+.pro-strategy-presets{display:grid;gap:8px;margin:12px 0 20px}
+.pro-strategy-presets button{display:flex;align-items:flex-start;flex-direction:column;text-align:left;gap:4px;width:100%;padding:12px}
+.pro-strategy-presets button.selected{border-color:var(--accent,#00d4ff);background:#12313b}
+.pro-strategy-presets small{color:var(--muted)}
+.pro-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pro-delete{color:#ff8888}
+.pro-saved h3{margin:0 0 8px;overflow-wrap:anywhere}
+.pro-saved p{margin:0 0 15px}
+.pro-saved .v5-stats{margin:12px 0}
+
+/* Advanced only: settings above, live summary beside controls. Standard is unchanged. */
+.pro-race-summary{padding:16px 20px;margin-bottom:16px}
+.pro-race-summary-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.pro-race-summary-row h2{margin:0 0 5px;color:var(--accent);font-size:20px}
+.pro-race-summary-row p{margin:0 0 5px;color:#e2e8f0}
+.pro-race-summary-row small{color:var(--muted);line-height:1.5}
+.pro-race-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;border-top:1px solid var(--border);padding-top:16px}
+.pro-race-settings .v5-panel{margin:0;padding:14px;min-width:0}
+.pro-race-settings{align-items:start}
+.pro-race-settings>div{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pro-race-category{margin:0 0 14px}
+.pro-race-category .v5-tabs{margin:0}
+.pro-race-category .v5-tabs button{margin:0}
+.pro-strategy-workspace{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.pro-strategy-workspace>div{min-width:0;scroll-margin-top:16px}
+.pro-strategy-right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.pro-strategy-right>.panel{margin-bottom:0}
+.pro-strategy-workspace .v5-panel{padding:16px}
+.pro-strategy-workspace .v5-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.pro-strategy-workspace .v5-stats>div{padding:10px;gap:4px}
+.pro-strategy-workspace .v5-stats strong{font-size:22px}
+.pro-strategy-workspace .pro-strategy-presets{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 16px}
+.pro-strategy-workspace .pro-strategy-presets button{padding:10px;margin:0}
+.pro-manual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.pro-manual-grid .v5-field{margin:5px 0}
+.pro-manual-grid small{font-size:11px}
+.pro-strategy-right .v5-timeline{overflow-x:auto;gap:4px;margin-top:12px}
+.pro-strategy-right .v5-timeline button{min-width:40px;white-space:nowrap;font-size:11px;padding:10px 4px}
+.pro-strategy-right .v5-timeline button.selected{background:var(--accent);color:var(--background)}
+.pro-stint-table-wrap{overflow:auto;max-height:240px;margin-top:10px;border:1px solid var(--border);border-radius:6px}
+.pro-stint-table{border-collapse:collapse;width:100%;font-size:12px;text-align:right;white-space:nowrap}
+.pro-stint-table th,.pro-stint-table td{padding:5px 8px;border-bottom:1px solid var(--border)}
+.pro-stint-table thead{position:sticky;top:0;background:#101216;z-index:1}
+.pro-stint-table th:first-child{text-align:left}
+.pro-stint-table button{font-size:11px;padding:5px 8px;margin:0}
+.pro-stint-table tr.selected{background:#00d4ff0a}
+.pro-stint-table tr.selected button{border-color:var(--accent);color:var(--accent)}
+.pro-stint-detail h3{margin:0}
+.pro-mobile-jump{display:none}
+@media(max-width:1100px){.pro-strategy-workspace,.pro-race-settings{grid-template-columns:1fr}.pro-strategy-right{position:static;max-height:none;overflow:visible;scrollbar-gutter:auto}.pro-mobile-jump{display:flex;gap:8px;margin-bottom:12px}}
+@media(max-width:550px){.pro-strategy-workspace .pro-strategy-presets,.pro-manual-grid{grid-template-columns:1fr}.pro-race-summary{padding:14px}.pro-stint-table th,.pro-stint-table td{padding:5px}}

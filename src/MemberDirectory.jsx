@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useCloud} from './Cloud'
+import DriverProMembership,{DriverProBadge} from './DriverProMembership.jsx'
 import {supabase} from './supabase'
 import PublicDriverLaps,{InviteFromProfile} from './PublicDriverLaps'
 import {MemberPictureReport} from './ProfilePictureReports'
@@ -19,7 +20,7 @@ const uk={ 'GB-ENG':'England','GB-SCT':'Scotland','GB-WLS':'Wales','GB-NIR':'Nor
 const nationality=name=>{try{return uk[name]||(name&&regions.of(name))||'Not specified'}catch{return 'Not specified'}}
 const initials=name=>name?.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase()||'D'
 function Identity({driver,large=false,picture}){
- return <div className={'mp-identity '+(large?'mp-identity-large':'')}><span className="mp-avatar" aria-hidden="true">{picture?.image?<img src={'data:image/jpeg;base64,'+picture.image} alt=""/>:initials(driver.display_name)}</span><div><strong>{driver.display_name}</strong><small>{nationality(driver.nationality)}</small></div></div>
+ return <div className={'mp-identity '+(large?'mp-identity-large':'')}><span className="mp-avatar" aria-hidden="true">{picture?.image?<img src={'data:image/jpeg;base64,'+picture.image} alt=""/>:initials(driver.display_name)}</span><div><strong>{driver.display_name}</strong>{driver.driver_pro===true&&<DriverProBadge/>}<small>{nationality(driver.nationality)}</small></div></div>
 }
 function RacingFields({driver}){
  return <dl className="mp-fields"><div><dt>Platforms</dt><dd>{driver.platforms?.length?driver.platforms.join(' · '):'Not specified'}</dd></div><div><dt>Primary simulator</dt><dd>{driver.primary_simulator||'Not specified'}</dd></div></dl>
@@ -90,6 +91,7 @@ function Directory({userId}){
    <div className="mp-actions"><button type="button" className="secondary-button" disabled={followBusy} onClick={close}>← Drivers</button><span className="mp-kicker">MEMBER PROFILE</span></div>
    {detailError?<p className="mp-error" role="alert">{detailError}</p>:!detail?<p className="mp-muted">Loading driver profile…</p>:<>
      <Identity driver={detail} large picture={detailPicture}/>
+     {detail.mine&&<DriverProMembership userId={userId} compact/>}
      <div className="mp-follow-row"><strong>{detail.follower_count??0} {(detail.follower_count??0)===1?'follower':'followers'}</strong>{!detail.mine&&<button className={detail.is_following?'secondary-button':'mp-primary'} type="button" aria-pressed={!!detail.is_following} disabled={followBusy} onClick={toggleFollow}>{followBusy?'Saving…':detail.is_following?'Unfollow':'Follow'}</button>}</div>
      {followError&&<p className="mp-error" role="alert">{followError}</p>}
      <RacingFields driver={detail}/>

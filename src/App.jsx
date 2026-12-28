@@ -6,6 +6,7 @@ import { useThresholdStaff } from './ThresholdManagement'
 import AdminPanel from './AdminPanel'
 import Leaderboards from './Leaderboards'
 import MemberDirectory,{MemberDirectoryInvite} from './MemberDirectory'
+import DriverProMembership from './DriverProMembership.jsx'
 import {accountRequiredPages,MemberAccessGate,useMemberAccess} from './MemberAccess'
 import MemberTeamHub from './MemberTeamHub'
 import {tabStorage,readChoice,saveChoice,captureTeamInvite,clearTeamInvite,inviteFromHash} from './teamNavigation'
@@ -546,6 +547,7 @@ const nextRecords = [
               <h2>Welcome to your garage.</h2>
               <p>Manage your racing performance in one place.</p>
             </section>
+            {cloudUser&&<DriverProMembership userId={cloudUser}/>}
             {!cloudUser&&<MemberDirectoryInvite compact/>}
 
             <div className="stats">
