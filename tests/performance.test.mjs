@@ -3,10 +3,33 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {ACC,parseLap,formatLap,validDate,journalError,journalPBUpdate,saveJournalAndPB,bestRecords,comparableSessions,selectPaceGroup,paceSummary,rank,referenceFor,overallRating,benchmarkTime,racePosition} from '../src/performance.js'
 import {validateBackup} from '../src/Backup.js'
+import communityBenchmarks from '../src/communityBenchmarks.json' with {type:'json'}
+import benchmarkCars from '../src/benchmarkCars.json' with {type:'json'}
 const base={id:'session-one',game:ACC,carClass:'GT3',car:'Test Car',track:'Test Circuit',conditions:'Dry',session:'Race',date:'2026-12-27',duration:'60',laps:'20',lap:'1:40.000',milliseconds:100000,createdAt:1,start:'2',finish:'1'}
 const makeId=()=> 'new-pb'
 const withLap=(lap,extra={})=>({...base,lap,milliseconds:parseLap(lap),...extra})
 const dataset=JSON.parse(readFileSync(new URL('../src/benchmarks.json',import.meta.url),'utf8'))
+test('community benchmarks contain 84 sourced console references without filling gaps',()=>{
+ const {benchmarks,sources}=communityBenchmarks
+ const entries=Object.entries(benchmarks).flatMap(([cls,tracks])=>Object.entries(tracks).map(([track,ms])=>({cls,track,ms})))
+ assert.equal(entries.length,84)
+ for(const {cls,track,ms} of entries){
+  assert.ok(Number.isSafeInteger(ms)&&ms>0)
+  assert.ok(sources[cls]?.[track]?.patch)
+  assert.equal(benchmarkTime(benchmarks,cls,track),ms)
+  assert.equal(benchmarkTime(benchmarks,cls,track,'Wet'),null)
+ }
+ assert.equal(benchmarkTime(benchmarks,'GT3','Unknown circuit'),null)
+})
+test('each displayed benchmark car matches its unchanged reference time',()=>{
+ for(const [cls,tracks] of Object.entries(communityBenchmarks.benchmarks)){
+  for(const [track,ms] of Object.entries(tracks)){
+   const entry=benchmarkCars[cls]?.[track]
+   assert.equal(entry?.milliseconds,ms)
+   assert.ok(entry.cars.length>0 && entry.cars.every(car=>typeof car==='string'&&car.trim()))
+  }
+ }
+})
 // Entirely fictional values for unit tests; never imported by the application.
 const fixture={GT3:{'Test Circuit':100000},'Porsche Cup':{'Test Circuit':100000}}
 test('lap parsing and formatting, valid actual dates',()=>{
@@ -63,11 +86,14 @@ test('benchmark boundaries match displayed rounding; no real references in datas
  assert.ok(Object.values(dataset).every(group=>Object.keys(group).length===0))
  assert.equal(benchmarkTime(dataset,'GT3','Test Circuit'),null)
  assert.equal(rank(100000,null),'Pending')
- for(const [ms,r] of [[100000,'ALIEN'],[100001,'PLATINUM'],[101500,'PLATINUM'],[101501,'GOLD'],[103000,'GOLD'],[103001,'SILVER'],[105000,'SILVER'],[105001,'BRONZE']])assert.equal(rank(ms,100000),r)
+ assert.equal(rank(1007,1000),'ALIEN');assert.equal(rank(1008,1000),'PLATINUM')
+ for(const [ms,r] of [[100000,'ALIEN'],[100750,'ALIEN'],[100751,'PLATINUM'],[101500,'PLATINUM'],[101501,'GOLD'],[103000,'GOLD'],[103001,'SILVER'],[105000,'SILVER'],[105001,'BRONZE']])assert.equal(rank(ms,100000),r)
 })
-test('only dry ACC race laps are eligible for provisional benchmark ratings',()=>{
+test('all session types use matching ACC condition benchmarks',()=>{
  assert.equal(referenceFor(fixture,base),100000)
- for(const bad of [{conditions:'Wet'},{conditions:'Damp'},{conditions:'Mixed'},{session:'Qualifying'},{session:'Practice'},{game:'Other'}])assert.equal(referenceFor(fixture,{...base,...bad}),null)
+ for(const session of ['Practice','Qualifying','Race','Hotlap'])assert.equal(referenceFor(fixture,{...base,session}),100000)
+ for(const conditions of ['Wet','Damp'])assert.equal(referenceFor({GT3:{[conditions]:{'Test Circuit':110000}}},{...base,conditions}),110000)
+ for(const bad of [{conditions:'Wet'},{conditions:'Damp'},{conditions:'Mixed'},{game:'Other'}])assert.equal(referenceFor(fixture,{...base,...bad}),null)
  assert.equal(referenceFor(fixture,{...base,carClass:'Cup',car:'Porsche 992 GT3 Cup'}),100000)
  assert.equal(referenceFor(fixture,{...base,carClass:'Cup',car:'Unknown Cup'}),null)
  assert.deepEqual(overallRating([base],dataset),{label:'Unrated',count:0})
@@ -112,4 +138,22 @@ test('optional journal details do not relax time validation or change PB eligibi
  for(const lap of ['', '1:02.', '0:00.000']) {
    assert.equal(journalPBUpdate([],{...session,lap},makeId).status,'invalid')
  }
+})
+
+test('pace rating counts one saved PB per key and skips missing benchmarks and invalid laps',()=>{
+ const references={GT3:{...fixture.GT3,'Second Test Circuit':200000}}
+ const second=withLap('3:28.000',{track:'Second Test Circuit'})
+ const records=[base,withLap('1:48.000'),second,{...base,track:'No reference'},{...base,conditions:'Wet'}]
+ assert.deepEqual(overallRating(records,references),{label:'GOLD',count:2})
+ assert.deepEqual(overallRating([withLap('1:40.750')],references),{label:'ALIEN',count:1})
+ assert.deepEqual(overallRating([withLap('1:40.751')],references),{label:'PLATINUM',count:1})
+ assert.equal(referenceFor(references,{...base,milliseconds:1}),null)
+ assert.deepEqual(overallRating([withLap('1:39.000',{session:'Practice'}),base],references),{label:'ALIEN',count:1})
+})
+test('legacy race positions survive edits and full backup round trips',()=>{
+ const edited={...base,notes:'Review corner entry'}
+ let rows
+ saveJournalAndPB({rows:[base],records:[base],session:edited,makeId,save:value=>{rows=value;return true},persist:()=>assert.fail()})
+ const data=validateBackup({'exopitwall-lap-records-v1':[base],'exo-journal-v1':rows,'exo-hardware-v1':[]})
+ assert.deepEqual(data['exo-journal-v1'],[edited])
 })

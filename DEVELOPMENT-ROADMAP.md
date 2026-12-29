@@ -32,7 +32,10 @@ Sean approved Driver Records, the site-wide mobile layout audit and the compact 
 - Rename Import Backup to Upload Backup.
 - Explain both backup functions.
 
-### Phase 3 — Leaderboards and Performance
+### Phase 3 — Leaderboards and Performance (complete)
+
+Approved by Sean on 29 December 2026.
+
 - Fix missing leaderboard profile pictures while preserving privacy.
 - Add refresh loading, success and failure feedback.
 - Base Pace Rating on eligible Personal Best records only.

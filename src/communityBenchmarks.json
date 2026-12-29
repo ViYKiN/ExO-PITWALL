@@ -1,0 +1,698 @@
+{
+  "source": "Historical ACC console time-trial export supplied by Sean",
+  "conditions": "unconfirmed; provisional dry reference",
+  "preferredPatch": "v1.9.12",
+  "selectionRule": "Newest patch with at least five distinct drivers and corroborating times; if unavailable, newest available patch with limited confidence. One fastest observed lap per class/circuit. No synthetic times.",
+  "benchmarks": {
+    "GT3": {
+      "Barcelona": 102642,
+      "Brands Hatch": 82335,
+      "COTA": 124539,
+      "Donington Park": 85707,
+      "Hungaroring": 102452,
+      "Imola": 99965,
+      "Indianapolis": 94740,
+      "Kyalami": 99765,
+      "Laguna Seca": 81549,
+      "Misano": 92735,
+      "Monza": 106257,
+      "Mount Panorama": 119815,
+      "Nürburgring GP": 112750,
+      "Nürburgring 24H": 484272,
+      "Oulton Park": 92005,
+      "Paul Ricard": 112455,
+      "Red Bull Ring": 87156,
+      "Silverstone": 116692,
+      "Snetterton": 104842,
+      "Spa-Francorchamps": 135372,
+      "Suzuka": 119042,
+      "Valencia": 89690,
+      "Watkins Glen": 102707,
+      "Zandvoort": 94487,
+      "Zolder": 86850
+    },
+    "GT2": {
+      "Barcelona": 104425,
+      "COTA": 126669,
+      "Kyalami": 101892,
+      "Misano": 93967,
+      "Monza": 106410,
+      "Nürburgring 24H": 499817,
+      "Paul Ricard": 114335,
+      "Red Bull Ring": 87805,
+      "Spa-Francorchamps": 137660,
+      "Suzuka": 121177,
+      "Watkins Glen": 104315,
+      "Zolder": 90565
+    },
+    "GT4": {
+      "Barcelona": 112605,
+      "Brands Hatch": 90390,
+      "COTA": 139650,
+      "Donington Park": 94255,
+      "Hungaroring": 112125,
+      "Imola": 110275,
+      "Indianapolis": 103165,
+      "Kyalami": 112042,
+      "Laguna Seca": 89097,
+      "Misano": 101910,
+      "Monza": 115377,
+      "Mount Panorama": 131046,
+      "Nürburgring 24H": 536895,
+      "Oulton Park": 101397,
+      "Paul Ricard": 122705,
+      "Red Bull Ring": 95320,
+      "Silverstone": 129085,
+      "Snetterton": 115584,
+      "Spa-Francorchamps": 149567,
+      "Suzuka": 136025,
+      "Valencia": 98262,
+      "Zandvoort": 103337,
+      "Zolder": 95670
+    },
+    "Porsche Cup": {
+      "Laguna Seca": 90180,
+      "Nürburgring 24H": 501918,
+      "Oulton Park": 95827,
+      "Suzuka": 120100,
+      "Watkins Glen": 104238
+    },
+    "Super Trofeo": {
+      "Barcelona": 108936,
+      "COTA": 128725,
+      "Kyalami": 102890,
+      "Misano": 94985,
+      "Monza": 108380,
+      "Nürburgring 24H": 505817,
+      "Red Bull Ring": 90037,
+      "Spa-Francorchamps": 146832
+    },
+    "Ferrari Challenge": {
+      "Barcelona": 112995,
+      "Kyalami": 102915,
+      "Misano": 96752,
+      "Monza": 112047,
+      "Nürburgring 24H": 509627,
+      "Paul Ricard": 119695,
+      "Red Bull Ring": 90032,
+      "Suzuka": 128282,
+      "Watkins Glen": 111760
+    },
+    "TCX": {
+      "Nürburgring 24H": 510372,
+      "Watkins Glen": 122890
+    }
+  },
+  "sources": {
+    "GT3": {
+      "Barcelona": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 183,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.071
+      },
+      "Brands Hatch": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 171,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.033
+      },
+      "COTA": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 91,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.107
+      },
+      "Donington Park": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 107,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.009
+      },
+      "Hungaroring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 155,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.117
+      },
+      "Imola": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 132,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.034
+      },
+      "Indianapolis": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 107,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.153
+      },
+      "Kyalami": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 115,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.096
+      },
+      "Laguna Seca": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 123,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.228
+      },
+      "Misano": {
+        "patch": "v1.9.10.5",
+        "distinctDrivers": 58,
+        "confidence": "supported",
+        "olderPatch": true,
+        "secondFastestGapPercent": 0.024
+      },
+      "Monza": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 149,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.059
+      },
+      "Mount Panorama": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 141,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.002
+      },
+      "Nürburgring GP": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 126,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.599
+      },
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 741,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.142
+      },
+      "Oulton Park": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 110,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.485
+      },
+      "Paul Ricard": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 95,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.071
+      },
+      "Red Bull Ring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 99,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.334
+      },
+      "Silverstone": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 140,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.133
+      },
+      "Snetterton": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 119,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.534
+      },
+      "Spa-Francorchamps": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 192,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.044
+      },
+      "Suzuka": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 65,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.045
+      },
+      "Valencia": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 128,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.122
+      },
+      "Watkins Glen": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 162,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.042
+      },
+      "Zandvoort": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 102,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.056
+      },
+      "Zolder": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 134,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.23
+      }
+    },
+    "GT2": {
+      "Barcelona": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 28,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.742
+      },
+      "COTA": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 35,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.172
+      },
+      "Kyalami": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 22,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.088
+      },
+      "Misano": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 52,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.159
+      },
+      "Monza": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 36,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.174
+      },
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 15,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 1.091
+      },
+      "Paul Ricard": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 21,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.024
+      },
+      "Red Bull Ring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 54,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.091
+      },
+      "Spa-Francorchamps": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 37,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.153
+      },
+      "Suzuka": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 23,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.455
+      },
+      "Watkins Glen": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 19,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.674
+      },
+      "Zolder": {
+        "patch": "v1.9.9",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": true
+      }
+    },
+    "GT4": {
+      "Barcelona": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 57,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.273
+      },
+      "Brands Hatch": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 31,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.404
+      },
+      "COTA": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.677
+      },
+      "Donington Park": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 21,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.217
+      },
+      "Hungaroring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 55,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.156
+      },
+      "Imola": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 24,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.065
+      },
+      "Indianapolis": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 39,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.021
+      },
+      "Kyalami": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 3,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 1.658
+      },
+      "Laguna Seca": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 31,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.262
+      },
+      "Misano": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 27,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.474
+      },
+      "Monza": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 50,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.2
+      },
+      "Mount Panorama": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 50,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.324
+      },
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 27,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.412
+      },
+      "Oulton Park": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 23,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.074
+      },
+      "Paul Ricard": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 62,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.392
+      },
+      "Red Bull Ring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 25,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.215
+      },
+      "Silverstone": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 35,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.346
+      },
+      "Snetterton": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 53,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.271
+      },
+      "Spa-Francorchamps": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 59,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.401
+      },
+      "Suzuka": {
+        "patch": "v1.9.7",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": true
+      },
+      "Valencia": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 25,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.649
+      },
+      "Zandvoort": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 24,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.233
+      },
+      "Zolder": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 46,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.791
+      }
+    },
+    "Porsche Cup": {
+      "Laguna Seca": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 28,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.108
+      },
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 12,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.076
+      },
+      "Oulton Park": {
+        "patch": "v1.9.3.1",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": true
+      },
+      "Suzuka": {
+        "patch": "v1.8.11.1",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": true
+      },
+      "Watkins Glen": {
+        "patch": "v1.9.5",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": true
+      }
+    },
+    "Super Trofeo": {
+      "Barcelona": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": false
+      },
+      "COTA": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 1.206
+      },
+      "Kyalami": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 4,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.977
+      },
+      "Misano": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 5,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 1.158
+      },
+      "Monza": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.028
+      },
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 3,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 3.473
+      },
+      "Red Bull Ring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": false
+      },
+      "Spa-Francorchamps": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.676
+      }
+    },
+    "Ferrari Challenge": {
+      "Barcelona": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": false
+      },
+      "Kyalami": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 45,
+        "confidence": "supported",
+        "olderPatch": false,
+        "secondFastestGapPercent": 0.046
+      },
+      "Misano": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 3.993
+      },
+      "Monza": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 1.575
+      },
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 3.616
+      },
+      "Paul Ricard": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": false
+      },
+      "Red Bull Ring": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 2,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 7.129
+      },
+      "Suzuka": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": false
+      },
+      "Watkins Glen": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": false
+      }
+    },
+    "TCX": {
+      "Nürburgring 24H": {
+        "patch": "v1.9.12",
+        "distinctDrivers": 5,
+        "confidence": "limited",
+        "olderPatch": false,
+        "secondFastestGapPercent": 1.623
+      },
+      "Watkins Glen": {
+        "patch": "v1.9.5",
+        "distinctDrivers": 1,
+        "confidence": "limited",
+        "olderPatch": true
+      }
+    }
+  }
+}

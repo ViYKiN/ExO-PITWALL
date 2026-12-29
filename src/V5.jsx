@@ -7,8 +7,10 @@ import {hasPromotion,containsPromotion,PROMOTION_MESSAGE} from './contentPolicy.
 import React,{useState,useEffect,useRef} from 'react'
 import {games,getCars,getTracks,accTracks} from './simData'
 import {simulatorOptions,platformOptions,validSimulatorEdit,validPlatformEdit} from './simulatorAvailability.js'
-import benchmarks from './benchmarks.json'
-import {parseLap,formatLap,personalBestKey,bestRecords,journalError,saveJournalAndPB,selectPaceGroup,paceSummary,referenceFor,overallRating,benchmarkTime,rank,positiveNumber,racePosition,RANKS,RANK_LIMITS} from './performance.js'
+import communityBenchmarks from './communityBenchmarks.json'
+import benchmarkCars from './benchmarkCars.json'
+const {benchmarks}=communityBenchmarks
+import {parseLap,formatLap,personalBestKey,bestRecords,journalError,saveJournalAndPB,selectPaceGroup,paceSummary,referenceFor,overallRating,benchmarkTime,rank,positiveNumber,eligibleForRating,RANKS,RANK_LIMITS,cutoffTime} from './performance.js'
 import fuelCapacities from './fuelCapacities.json'
 const tankFor=car=>String(fuelCapacities[car]??'')
 const ACC='Assetto Corsa Competizione'
@@ -98,7 +100,7 @@ function SessionCard({r,edit,remove}) {
     ['Setup type', r.setupType], ['Air temperature', r.ambient && r.ambient+' °C'],
     ['Track temperature', r.trackTemp && r.trackTemp+' °C'],
     ['Session rating', r.rating && r.rating+'/5'],
-    ...(r.session === 'Race' ? [['Starting position',r.start],['Finishing position',r.finish]] : [])
+
   ]
   return <details className="journal-card">
     <summary>
@@ -158,7 +160,7 @@ export function Journal({records,persist}){const [rows,save]=useCloudRecords('ex
  <p>Use the journal when you want to review a session. You can save notes without a lap time, or record a lap without writing notes.</p>
  <details className="panel v5-panel journal-editor" ref={editor}>
    <summary>{edit ? 'Edit journal entry' : '+ Add journal entry'}</summary>
-   <Tabs items={["Practice","Qualifying","Race"]} value={f.session} onChange={session=>u({session})}/><h3>Session Information</h3><Selection f={f} u={u} original={rows.find(x=>x.id===edit)}/><h3>Track Conditions</h3><Tabs items={["Dry","Damp","Mixed","Wet"]} value={f.conditions} onChange={conditions=>u({conditions})}/><div className="v5-grid">{[['date','Date',null,'date'],['duration','Duration in minutes (optional)',null,'number'],['laps','Laps completed (optional)',null,'number'],['ambient','Air temperature'],['trackTemp','Track temperature'],...(f.session==='Race'?[['start','Starting position'],['finish','Finishing position']]:[])].map(([k,l,o,t])=><Field key={k} label={l} value={f[k]} options={o} type={t} onChange={v=>u({[k]:v})}/>)}</div><h3>Session Performance</h3><Lap label="Fastest lap (optional)" value={f.lap} onChange={lap=>u({lap})}/><Field label="Setup type" value={f.setupType||"Not recorded"} options={["Not recorded","Race","Qualifying","Default","Custom"]} onChange={setupType=>u({setupType})}/><p className="benchmark-note">A faster eligible lap updates your personal best for this simulator, class, circuit and conditions. Session notes are copied to that lap record. Mixed sessions remain journal-only. Saved personal bests are independent records; edit or delete them from Personal Bests if a journal correction is needed.</p><h3>Driver Notes</h3>{[['adjustments','Setup adjustments'],['notes','What went well or proved difficult?'],['improve','What will you practise next?']].map(([k,l])=><label className="v5-field" key={k}>{l}<textarea value={f[k] ?? ''} onChange={e=>u({[k]:e.target.value})}/></label>)}<p>Session rating (optional)</p><div className="v5-tabs">{[1,2,3,4,5].map(n=><button key={n} type="button" className={n<=(f.rating||0)?"active":""} onClick={()=>u({rating:n===f.rating?0:n})}>★</button>)}</div>
+   <Tabs items={["Practice","Qualifying","Race"]} value={f.session} onChange={session=>u({session})}/><h3>Session Information</h3><Selection f={f} u={u} original={rows.find(x=>x.id===edit)}/><h3>Track Conditions</h3><Tabs items={["Dry","Damp","Mixed","Wet"]} value={f.conditions} onChange={conditions=>u({conditions})}/><div className="v5-grid">{[['date','Date',null,'date'],['duration','Duration in minutes (optional)',null,'number'],['laps','Laps completed (optional)',null,'number'],['ambient','Air temperature'],['trackTemp','Track temperature']].map(([k,l,o,t])=><Field key={k} label={l} value={f[k]} options={o} type={t} onChange={v=>u({[k]:v})}/>)}</div><h3>Session Performance</h3><Lap label="Fastest lap (optional)" value={f.lap} onChange={lap=>u({lap})}/><Field label="Setup type" value={f.setupType||"Not recorded"} options={["Not recorded","Race","Qualifying","Default","Custom"]} onChange={setupType=>u({setupType})}/><p className="benchmark-note">A faster eligible lap updates your personal best for this simulator, class, circuit and conditions. Session notes are copied to that lap record. Mixed sessions remain journal-only. Saved personal bests are independent records; edit or delete them from Personal Bests if a journal correction is needed.</p><h3>Driver Notes</h3>{[['adjustments','Setup adjustments'],['notes','What went well or proved difficult?'],['improve','What will you practise next?']].map(([k,l])=><label className="v5-field" key={k}>{l}<textarea value={f[k] ?? ''} onChange={e=>u({[k]:e.target.value})}/></label>)}<p>Session rating (optional)</p><div className="v5-tabs">{[1,2,3,4,5].map(n=><button key={n} type="button" className={n<=(f.rating||0)?"active":""} onClick={()=>u({rating:n===f.rating?0:n})}>★</button>)}</div>
    <div className="journal-actions">
      <Btn onClick={saveSession}>{edit ? 'Save changes' : 'Save journal entry'}</Btn>
      <button type="button" className="secondary-button" onClick={() => {reset();N(null)}}>Cancel</button>
@@ -222,19 +224,16 @@ function PerformanceOverview({records,journal}){
  const [open,O]=useState(false),[game,G]=useState('All simulators'),[cls,C]=useState('All classes'),[track,T]=useState('All circuits');
  const valid=bestRecords(records);
  const reference=r=>referenceFor(benchmarks,r);
- const rating=overallRating(valid,benchmarks);
- const overall=rating.label;
  const gamesList=[...new Set(valid.map(r=>r.game))].sort();
  const gameRows=valid.filter(r=>game==='All simulators'||r.game===game);
  const classes=[...new Set(gameRows.map(r=>r.carClass))].sort();
  const classRows=gameRows.filter(r=>cls==='All classes'||r.carClass===cls);
  const tracks=[...new Set(classRows.map(r=>r.track))].sort();
  const filtered=classRows.filter(r=>track==='All circuits'||r.track===track).sort((a,b)=>a.track.localeCompare(b.track)||a.carClass.localeCompare(b.carClass));
- const races=journal.filter(r=>r.session==='Race'),wins=races.filter(r=>racePosition(r.finish)===1).length;
  return <Panel title="Overview"><Stats items={[["Sessions",journal.length],["Laps completed",journal.reduce((a,r)=>a+positiveNumber(r.laps),0)],["Personal Bests",valid.length],["Driving time",drivingTime(journal)]]}/>
- <div className="v5-inset performance-block"><h3>Driver Pace Classification</h3><div className="pace-summary"><span className={'pace-shield rank-'+overall.toLowerCase()}>{overall==='Unrated'?'—':overall[0]}</span><div><strong className={'pace-title rank-'+overall.toLowerCase()}>{overall.toUpperCase()}</strong><p>Provisional overall classification · {rating.count} rated personal {rating.count===1?'best':'bests'}</p><small>Mean lap-to-reference ratio across rated dry ACC race-session personal bests. Qualifying, practice and wet laps are not rated. {!rating.count&&'Awaiting approved benchmark data or eligible race laps.'}</small></div></div></div>
- <div className="v5-inset performance-block"><h3>Circuit Performance</h3><button type="button" className="performance-toggle" aria-expanded={open} onClick={()=>O(!open)}>{open?'Hide':'View'} circuit ratings ({valid.length}) <span>{open?'▴':'▾'}</span></button>{open&&<><div className="v5-grid"><Field label="Simulator" value={game} options={['All simulators',...gamesList]} onChange={v=>{G(v);C('All classes');T('All circuits')}}/><Field label="Class" value={cls} options={['All classes',...classes]} onChange={v=>{C(v);T('All circuits')}}/><Field label="Circuit" value={track} options={['All circuits',...tracks]} onChange={T}/></div><div className="benchmark-scroll performance-scroll"><table className="benchmark-table"><thead><tr><th>Circuit / simulator</th><th>Class / conditions</th><th>Best lap</th><th>Rating</th></tr></thead><tbody>{filtered.map(r=>{const rating=reference(r)?rank(r.milliseconds,reference(r)):'Unrated';return <tr key={r.id}><th>{r.track}<small>{r.game}</small></th><td data-label="Class / conditions">{r.carClass} · {r.conditions}</td><td data-label="Best lap" className="rank-alien">{r.lap}</td><td data-label="Rating" className={'rank-'+rating.toLowerCase()}>{rating}</td></tr>})}</tbody></table>{!filtered.length&&<p>No matching personal bests.</p>}</div></>}</div>
- <div className="v5-inset performance-block"><h3>Race Statistics</h3><Stats items={[["Races",races.length],["Wins",wins],["Podiums",races.filter(r=>racePosition(r.finish)!==null&&racePosition(r.finish)<=3).length]]}/><h3>Driving Activity</h3>{['Practice','Qualifying','Race'].map(type=>{const n=journal.filter(r=>r.session===type).length;return <div className="activity-row" key={type}><span>{type}</span><div><i style={{width:`${journal.length?n/journal.length*100:0}%`}}/></div><strong>{n}</strong></div>})}</div></Panel>
+ <PaceRating records={valid}/>
+ <div className="v5-inset performance-block"><h3>Circuit Performance</h3><button type="button" className="performance-toggle" aria-expanded={open} onClick={()=>O(!open)}>{open?'Hide':'View'} circuit ratings ({valid.length}) <span>{open?'▴':'▾'}</span></button>{open&&<><div className="v5-grid"><Field label="Simulator" value={game} options={['All simulators',...gamesList]} onChange={v=>{G(v);C('All classes');T('All circuits')}}/><Field label="Class" value={cls} options={['All classes',...classes]} onChange={v=>{C(v);T('All circuits')}}/><Field label="Circuit" value={track} options={['All circuits',...tracks]} onChange={T}/></div><div className="benchmark-scroll performance-scroll"><table className="benchmark-table"><thead><tr><th>Circuit / simulator</th><th>Class / conditions</th><th>Best lap</th><th>Rating</th></tr></thead><tbody>{filtered.map(r=>{const rating=reference(r)?rank(r.milliseconds,reference(r)):eligibleForRating(r)?'Pending':'Ineligible';return <tr key={r.id}><th>{r.track}<small>{r.game}</small></th><td data-label="Class / conditions">{r.carClass} · {r.conditions}</td><td data-label="Best lap" className="rank-alien">{r.lap}</td><td data-label="Rating" className={'rank-'+rating.toLowerCase()}>{rating}</td></tr>})}</tbody></table>{!filtered.length&&<p>No matching personal bests.</p>}</div></>}</div>
+ <div className="v5-inset performance-block"><h3>Driving Activity</h3><p className="benchmark-note">Session counts, laps completed and driving time come from your Driver Journal. Personal bests come from Driver Records.</p>{['Practice','Qualifying','Race'].map(type=>{const n=journal.filter(r=>r.session===type).length;return <div className="activity-row" key={type}><span>{type}</span><div><i style={{width:`${journal.length?n/journal.length*100:0}%`}}/></div><strong>{n}</strong></div>})}</div></Panel>
 }
 // Same panels, controls and colours as the rest of V5.
 function PaceHistory({journal}){
@@ -253,7 +252,7 @@ function PaceHistory({journal}){
  const lo=min-pad,hi=max+pad;
  const points=visible.map((r,i)=>({x:44+i*(632/Math.max(visible.length-1,1)),y:20+(r.milliseconds-lo)/(hi-lo)*128,r}));
  return <Panel title="Pace History">
- <p>Compare fastest laps from recorded sessions of the same simulator, class, circuit, conditions and session type.</p>
+ <p>This chart uses Driver Journal sessions with the same simulator, class, circuit, conditions and session type. Only laps saved as eligible personal bests can affect your rating.</p>
  {!summary?<div className="empty-state"><h3>No session pace recorded</h3><p>Save a session in Driver Journal to begin tracking your pace.</p></div>:<>
  <div className="v5-grid">{controls}</div>
  <Stats items={[['Sessions',summary.count],['Fastest session lap',formatLap(summary.best)],['Average session best',formatLap(summary.average)],['First to latest',changeText],['Session-best spread',spread==null?'—':(spread/1000).toFixed(3)+' s']]}/>
@@ -269,23 +268,42 @@ function PaceHistory({journal}){
  </div></>}
  </Panel>
 }
-function PaceRating(){
- const [c,C]=useState('GT3'),[t,T]=useState(accTracks[0]),[l,L]=useState('');
- const b=benchmarkTime(benchmarks,c,t),ms=parseLap(l);
- return <Panel title="Pace Rating"><Field label="Class" value={c} options={Object.keys(benchmarks)} onChange={C}/><Field label="Circuit" value={t} options={accTracks} onChange={T}/><Lap label="Dry race lap time" value={l} onChange={L}/><h3>{!b?'Benchmark pending':ms?rank(ms,b):'Enter valid lap'}</h3><p>{b?'Provisional dry race-pace references; not official classifications.':'Awaiting independent approved dry race-pace reference data for this class and circuit.'}</p></Panel>
+function PaceRating({records}) {
+ const eligible=bestRecords(records).filter(eligibleForRating)
+ const {label,count}=overallRating(eligible,benchmarks)
+ return <section className="v5-inset performance-block">
+   <h3>Pace Rating</h3>
+   <div className="pace-summary">
+     <span aria-hidden="true" className={'pace-shield rank-'+label.toLowerCase()}>{count ? label[0] : '—'}</span>
+     <div>
+       <strong className={'pace-title rank-'+label.toLowerCase()}>{label.toUpperCase()}</strong>
+       <p>{count} of {eligible.length} eligible personal bests rated</p>
+       {!eligible.length ? <small>Save an ACC personal best in Driver Records to get started.</small>
+         : count < eligible.length && <small>Waiting for approved benchmarks for {eligible.length-count} personal {eligible.length-count===1?'best':'bests'}.</small>}
+     </div>
+   </div>
+   <details className="pace-method">
+     <summary>How is my rating calculated?</summary>
+     <p>We use the fastest valid ACC personal best for each class, circuit and condition. Practice, qualifying, race and hotlap sessions can all count. Journal-only laps are excluded.</p>
+     <p>Each lap time is divided by the approved ExOPITWALL benchmark for its simulator, class, circuit and condition. The average of those ratios determines your rating. Each rated personal best counts equally.</p>
+     <p>ALIEN is up to 0.75% slower than the benchmark. PLATINUM is over 0.75% to 1.50%, GOLD over 1.50% to 3.00%, SILVER over 3.00% to 5.00%, and BRONZE over 5.00% slower.</p>
+     <p>See Benchmarks for reference times and the cars that set them. These historical console times are provisional dry references. Pending entries carry no weight. Leaderboard positions and verification limits do not affect your rating.</p>
+   </details>
+ </section>
 }
 function BenchmarkDirectory(){
  const [directoryClass,DC]=useState('GT3'),[query,Q]=useState(''),[classification,CL]=useState('All classifications'),[sort,SO]=useState('Circuit name');
  const time=t=>benchmarkTime(benchmarks,directoryClass,t);
+ const cars=t=>benchmarkCars[directoryClass]?.[t]?.cars;
  const columns=RANKS.map((r,i)=>[r,RANK_LIMITS[i]]).filter(([r])=>classification==='All classifications'||classification===r);
  const tracks=[...accTracks].filter(t=>(accTracks.includes(query)?t===query:t.toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>sort==='Fastest time'?((time(a)||Infinity)-(time(b)||Infinity)||a.localeCompare(b)):a.localeCompare(b));
- return <Panel title="Benchmark Directory"><p>Assetto Corsa Competizione · Dry race pace · Provisional references</p><Tabs items={Object.keys(benchmarks)} value={directoryClass} onChange={DC}/><div className="v5-grid"><CircuitSearch value={query} onChange={Q}/><Field label="Classification" value={classification} options={['All classifications',...RANKS]} onChange={CL}/><Field label="Sort by" value={sort} options={['Circuit name','Fastest time']} onChange={SO}/></div><div className="benchmark-scroll"><table className="benchmark-table"><thead><tr><th>Circuit</th>{columns.map(([r])=><th key={r} className={'rank-'+r.toLowerCase()}>{r}</th>)}</tr></thead><tbody>{tracks.map(t=><tr key={t}><th scope="row">{t}</th>{columns.map(([r,m])=><td data-label={r} key={r} className={time(t)?'rank-'+r.toLowerCase():'benchmark-pending'}>{time(t)?(r==='BRONZE'?'> ':'')+formatLap(Math.floor(time(t)*m/1000)):'Pending'}</td>)}</tr>)}</tbody></table>{!tracks.length&&<p>No matching circuits.</p>}</div><p className="benchmark-note">Independent provisional classifications. Missing references remain pending until approved; no estimated or inherited lap times are substituted.</p></Panel>
+ return <Panel title="Benchmark Directory"><p>Assetto Corsa Competizione · Provisional dry reference · ExOPITWALL Community Benchmarks</p><Tabs items={Object.keys(benchmarks)} value={directoryClass} onChange={DC}/><div className="v5-grid"><CircuitSearch value={query} onChange={Q}/><Field label="Classification" value={classification} options={['All classifications',...RANKS]} onChange={CL}/><Field label="Sort by" value={sort} options={['Circuit name','Fastest time']} onChange={SO}/></div><div className="benchmark-scroll"><table className="benchmark-table"><thead><tr><th>Circuit / car</th><th>Benchmark</th>{columns.map(([r])=><th key={r} className={'rank-'+r.toLowerCase()}>{r}</th>)}</tr></thead><tbody>{tracks.map(t=><tr key={t}><th scope="row">{t}{cars(t)?.length>0&&<small className="benchmark-source">{cars(t).join(", ")}</small>}</th><td data-label="Benchmark">{time(t)?formatLap(time(t)):'Pending'}</td>{columns.map(([r,m])=><td data-label={r} key={r} className={time(t)?'rank-'+r.toLowerCase():'benchmark-pending'}>{time(t)?r==='BRONZE'?'> '+formatLap(cutoffTime(time(t),RANK_LIMITS[3])):formatLap(cutoffTime(time(t),m)):'Pending'}</td>)}</tr>)}</tbody></table>{!tracks.length&&<p>No matching circuits.</p>}</div><p className="benchmark-note">ExOPITWALL classifications use approved class and circuit times. Pending means no corresponding community benchmark is available. </p></Panel>
 }
 export function Performance({records}){
  const [tab,T]=useState('Overview');
  const [journal]=useCloudRecords('exo-journal-v1');
  return <><div style={{maxWidth:1100}}><Tabs items={['Overview','Pace','Benchmarks']} value={tab} onChange={T}/></div>
- {tab==='Overview'?<PerformanceOverview records={records} journal={journal}/>:tab==='Pace'?<><PaceHistory journal={journal}/><PaceRating/></>:<BenchmarkDirectory/>}
+ {tab==='Overview'?<PerformanceOverview records={records} journal={journal}/>:tab==='Pace'?<><Panel title="Performance"><PaceRating records={records}/></Panel><PaceHistory journal={journal}/></>:<BenchmarkDirectory/>}
  </>
 }
 

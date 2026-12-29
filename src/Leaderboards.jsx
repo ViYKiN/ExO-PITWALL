@@ -6,6 +6,14 @@ import {useThresholdList} from './ThresholdManagement'
 import {formatThresholdTime} from './lapThresholds'
 import LeaderboardVisibility,{leaderboardVisibilityEvent} from './LeaderboardVisibility'
 import './Leaderboards.css'
+import {notify} from './Notifications'
+
+function DriverPicture({image,name}) {
+  const [broken,setBroken]=useState(false)
+  return <span className="lb-avatar" aria-hidden="true">
+    {image&&!broken ? <img src={'data:image/jpeg;base64,'+image} alt="" onError={()=>setBroken(true)}/> : initials(name)}
+  </span>
+}
 
 const ACC='Assetto Corsa Competizione'
 const conditions=['Dry','Damp','Wet']
@@ -60,8 +68,9 @@ export default function Leaderboards(){
     filters.track,
   ])].filter(Boolean).sort((a,b)=>a.localeCompare(b)),[filters.game,filters.carClass,filters.track,thresholdList.rows])
 
-  const refresh=useCallback(async()=>{
+  const refresh=useCallback(async(manual=false)=>{
     const current=++generation.current
+    setState(null)
     setLoading(true);setError('')
     try{
       const {data,error}=await supabase.rpc('get_lap_leaderboard',{
@@ -72,7 +81,21 @@ export default function Leaderboards(){
         throw new Error()
       if(current!==generation.current)return
       if(Number.isInteger(data.page)&&data.page>=1&&data.page!==page){setPage(data.page);return}
-      setState({key:requestKey,data})
+      setState({key:requestKey,data,pictures:{}})
+      let pictureError=false
+      if(id && data.rows.length){
+        try {
+          const ids=data.rows.map(row=>row.driverId)
+          const result=await supabase.rpc('exo_leaderboard_pictures',{p_ids:ids})
+          if(current!==generation.current)return
+          if(result.error)throw Error()
+          setState({key:requestKey,data,pictures:result.data||{}})
+        } catch {
+          if(current!==generation.current)return
+          pictureError=true
+        }
+      }
+      if(manual)notify(pictureError?'Rankings refreshed. Pictures unavailable.':'Leaderboard refreshed.')
     }catch{
       if(current===generation.current){setState(null);setError('Could not load the leaderboard. Refresh and try again.')}
     }finally{if(current===generation.current)setLoading(false)}
@@ -134,8 +157,11 @@ export default function Leaderboards(){
     <div className="lb-toolbar">
       {id?<button type="button" className="secondary-button" onClick={()=>setVisibilityOpen(v=>!v)} aria-expanded={visibilityOpen}>{visibilityOpen?'Close visibility':'Leaderboard visibility'}</button>:
         <p className="lb-muted">Sign in to publish your own eligible personal bests.</p>}
-      <button type="button" className="secondary-button" disabled={loading} onClick={()=>{closeDetail();refresh();thresholdList.refresh()}}>{loading?'Refreshing…':'Refresh'}</button>
+      <button type="button" className="secondary-button" disabled={loading} onClick={()=>{closeDetail();refresh(true);thresholdList.refresh()}}>{loading?'Refreshing…':'Refresh'}</button>
     </div>
+    {loading&&<p role="status" className="lb-muted">Refreshing leaderboard…</p>}
+    {error&&<p role="alert" className="lb-error">{error}</p>}
+    {thresholdList.error&&<p role="alert" className="lb-error">{thresholdList.error}</p>}
     {id&&visibilityOpen&&<section className="panel lb-panel"><LeaderboardVisibility userId={id}/></section>}
     <section className="panel lb-panel lb-filter-panel">
       <div className="lb-filters">
@@ -157,15 +183,14 @@ export default function Leaderboards(){
       <div className="panel-heading lb-panel-heading"><div><h2>{filters.track}</h2><p>{filters.carClass} · {filters.conditions}{data?` · ${data.total} ranked driver${data.total===1?'':'s'}`:''}</p></div></div>
       <div className="lb-search"><input type="search" maxLength={100} placeholder="Search driver or car…" aria-label="Search driver or car" value={search}
         onChange={e=>{closeDetail();setPage(1);setSearch(e.target.value)}}/></div>
-      {error?<p role="alert" className="lb-error">{error}</p>:
-       !data?<p className="lb-empty">Loading leaderboards…</p>:
+      {error||!data?null:
        !data.configured?<p className="lb-empty">Rankings will open when staff configure a verification threshold for this category.</p>:
        !currentRows.length?<p className="lb-empty">{search.trim()?'No drivers match your search.':'No eligible shared laps yet.'}</p>:
        <div className="lb-table-wrap"><table className="lb-table">
          <thead><tr><th>Pos</th><th>Driver / platform</th><th>Car</th><th>Lap time</th><th>Gap</th><th>Verification</th><th>Action</th></tr></thead>
          <tbody>{currentRows.map(row=><tr key={row.driverId} className={row.isMe?'lb-your-row':''}>
            <td className={`lb-rank ${row.position<=3?'lb-podium':''}`}>{row.position}</td>
-           <td className="lb-driver-cell"><div className="lb-driver"><span className="lb-avatar" aria-hidden="true">{initials(row.name)}</span>
+           <td className="lb-driver-cell"><div className="lb-driver"><DriverPicture image={state.pictures[row.driverId]} name={row.name}/>
              <div><button type="button" className="lb-driver-name" title={id?'View shared personal bests':'Sign in or register to view driver details'} onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row.platform)}</small></div>
            </div></td>
            <td className="lb-car">{row.car}</td><td className="lb-lap-time">{fmt(row.lapMs)}</td>

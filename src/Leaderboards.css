@@ -67,3 +67,11 @@
 @media(max-width:1080px){.lb-filters{grid-template-columns:1.4fr 1fr}.lb-table th,.lb-table td{padding-left:8px;padding-right:8px}}
 @media(max-width:740px){.lb-stats>div{padding:12px}.lb-stats>div>strong{font-size:21px}.lb-table{min-width:0}.lb-table thead{display:none}.lb-table tbody,.lb-table tr{display:block}.lb-table tr{display:grid;grid-template-columns:36px minmax(0,1.6fr) minmax(0,1fr);gap:6px;padding:12px 8px;border-top:1px solid var(--border,#2b303a)}.lb-table tr:first-child{border-top:0}.lb-table td{display:block;min-width:0;border:0;padding:4px}.lb-table .lb-rank{grid-column:1;grid-row:1/3;align-self:center}.lb-table .lb-driver-cell{grid-column:2;grid-row:1}.lb-table .lb-lap-time{grid-column:3;grid-row:1}.lb-table .lb-car{grid-column:2;grid-row:2;max-width:none}.lb-table .lb-delta{grid-column:3;grid-row:2}.lb-table .lb-status-cell{grid-column:2;grid-row:3}.lb-table .lb-action{grid-column:3;grid-row:3}.lb-table .lb-avatar{display:none}.lb-rivals,.lb-compare-grid{grid-template-columns:1fr}.lb-profile-lap{gap:8px}}
 @media(max-width:500px){.lb-filters{grid-template-columns:minmax(0,1fr)}.lb-stats{gap:7px}.lb-stats>div{padding:10px 7px}.lb-stats>div>span{font-size:11px}.lb-stats>div>strong{font-size:17px}.lb-stats>div>strong small{font-size:10px}.lb-panel{padding:14px!important}.lb-table .lb-lap-time{font-size:15px}.lb-profile-lap{align-items:flex-start;flex-direction:column}.lb-profile-lap>div:last-child{align-items:flex-start}}
+
+.lb-avatar img { width:100%; height:100%; border-radius:50%; object-fit:cover; min-width:0; min-height:0; }
+.lb-avatar { grid-template:100% / 100%; }
+.main .lb-table .lb-avatar { display:grid; }
+.lb-driver > div { min-width:0; }
+@media(max-width:740px) {
+  .lb-driver small { overflow-wrap:anywhere; }
+}

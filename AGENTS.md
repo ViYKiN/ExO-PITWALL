@@ -30,6 +30,15 @@ ExOPITWALL should prioritise race preparation over manually recording every raci
 
 ## Working in this repository
 
+## Usage efficiency
+
+- Use the lowest practical reasoning effort for each task. Prefer lightweight models for routine changes.
+- Avoid unnecessary repository-wide scans, repeated tests, lengthy explanations and unrelated code changes.
+- Reuse existing components and established patterns.
+- Recommend increasing reasoning effort only when complex logic, security, database permissions or difficult debugging require it.
+- Keep completion reports concise.
+- Do not compromise security, correctness or required regression testing to save usage.
+
 Follow [the approved roadmap](DEVELOPMENT-ROADMAP.md) for phase numbering and scope. The README contains an older plan. Wait for Sean's approval before starting Phase 1.
 
 Check the branch and working tree before editing. Preserve unrelated local changes. Use npm.cmd run dev for local previews. After application changes, run relevant checks including

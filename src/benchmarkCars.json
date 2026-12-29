@@ -1,0 +1,604 @@
+{
+  "GT3": {
+    "Barcelona": {
+      "milliseconds": 102642,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 296 GT3"
+      ]
+    },
+    "Brands Hatch": {
+      "milliseconds": 82335,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "COTA": {
+      "milliseconds": 124539,
+      "patch": "v1.9.12",
+      "cars": [
+        "Porsche 992 GT3 R"
+      ]
+    },
+    "Donington Park": {
+      "milliseconds": 85707,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Hungaroring": {
+      "milliseconds": 102452,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Imola": {
+      "milliseconds": 99965,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 296 GT3"
+      ]
+    },
+    "Indianapolis": {
+      "milliseconds": 94740,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Kyalami": {
+      "milliseconds": 99765,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Laguna Seca": {
+      "milliseconds": 81549,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Misano": {
+      "milliseconds": 92735,
+      "patch": "v1.9.10.5",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Monza": {
+      "milliseconds": 106257,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT3 Evo"
+      ]
+    },
+    "Mount Panorama": {
+      "milliseconds": 119815,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Nürburgring GP": {
+      "milliseconds": 112750,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Nürburgring 24H": {
+      "milliseconds": 484272,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 296 GT3"
+      ]
+    },
+    "Oulton Park": {
+      "milliseconds": 92005,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Paul Ricard": {
+      "milliseconds": 112455,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Red Bull Ring": {
+      "milliseconds": 87156,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Silverstone": {
+      "milliseconds": 116692,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 296 GT3"
+      ]
+    },
+    "Snetterton": {
+      "milliseconds": 104842,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 296 GT3"
+      ]
+    },
+    "Spa-Francorchamps": {
+      "milliseconds": 135372,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Suzuka": {
+      "milliseconds": 119042,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Valencia": {
+      "milliseconds": 89690,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 296 GT3"
+      ]
+    },
+    "Watkins Glen": {
+      "milliseconds": 102707,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ford Mustang GT3"
+      ]
+    },
+    "Zandvoort": {
+      "milliseconds": 94487,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 720S GT3 Evo"
+      ]
+    },
+    "Zolder": {
+      "milliseconds": 86850,
+      "patch": "v1.9.12",
+      "cars": [
+        "BMW M4 GT3"
+      ]
+    }
+  },
+  "GT2": {
+    "Barcelona": {
+      "milliseconds": 104425,
+      "patch": "v1.9.12",
+      "cars": [
+        "Maserati MC20 GT2"
+      ]
+    },
+    "COTA": {
+      "milliseconds": 126669,
+      "patch": "v1.9.12",
+      "cars": [
+        "Maserati MC20 GT2"
+      ]
+    },
+    "Kyalami": {
+      "milliseconds": 101892,
+      "patch": "v1.9.12",
+      "cars": [
+        "Audi R8 LMS GT2"
+      ]
+    },
+    "Misano": {
+      "milliseconds": 93967,
+      "patch": "v1.9.12",
+      "cars": [
+        "Maserati MC20 GT2"
+      ]
+    },
+    "Monza": {
+      "milliseconds": 106410,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT2"
+      ]
+    },
+    "Nürburgring 24H": {
+      "milliseconds": 499817,
+      "patch": "v1.9.12",
+      "cars": [
+        "KTM X-Bow GT2"
+      ]
+    },
+    "Paul Ricard": {
+      "milliseconds": 114335,
+      "patch": "v1.9.12",
+      "cars": [
+        "Audi R8 LMS GT2"
+      ]
+    },
+    "Red Bull Ring": {
+      "milliseconds": 87805,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT2"
+      ]
+    },
+    "Spa-Francorchamps": {
+      "milliseconds": 137660,
+      "patch": "v1.9.12",
+      "cars": [
+        "Audi R8 LMS GT2"
+      ]
+    },
+    "Suzuka": {
+      "milliseconds": 121177,
+      "patch": "v1.9.12",
+      "cars": [
+        "Audi R8 LMS GT2"
+      ]
+    },
+    "Watkins Glen": {
+      "milliseconds": 104315,
+      "patch": "v1.9.12",
+      "cars": [
+        "Audi R8 LMS GT2"
+      ]
+    },
+    "Zolder": {
+      "milliseconds": 90565,
+      "patch": "v1.9.9",
+      "cars": [
+        "Maserati MC20 GT2"
+      ]
+    }
+  },
+  "GT4": {
+    "Barcelona": {
+      "milliseconds": 112605,
+      "patch": "v1.9.12",
+      "cars": [
+        "Porsche 718 Cayman GT4"
+      ]
+    },
+    "Brands Hatch": {
+      "milliseconds": 90390,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 570S GT4"
+      ]
+    },
+    "COTA": {
+      "milliseconds": 139650,
+      "patch": "v1.9.12",
+      "cars": [
+        "Aston Martin V8 Vantage GT4"
+      ]
+    },
+    "Donington Park": {
+      "milliseconds": 94255,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 570S GT4"
+      ]
+    },
+    "Hungaroring": {
+      "milliseconds": 112125,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Imola": {
+      "milliseconds": 110275,
+      "patch": "v1.9.12",
+      "cars": [
+        "Aston Martin V8 Vantage GT4"
+      ]
+    },
+    "Indianapolis": {
+      "milliseconds": 103165,
+      "patch": "v1.9.12",
+      "cars": [
+        "Aston Martin V8 Vantage GT4"
+      ]
+    },
+    "Kyalami": {
+      "milliseconds": 112042,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Laguna Seca": {
+      "milliseconds": 89097,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Misano": {
+      "milliseconds": 101910,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Monza": {
+      "milliseconds": 115377,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Mount Panorama": {
+      "milliseconds": 131046,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Nürburgring 24H": {
+      "milliseconds": 536895,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 570S GT4"
+      ]
+    },
+    "Oulton Park": {
+      "milliseconds": 101397,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Paul Ricard": {
+      "milliseconds": 122705,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 570S GT4"
+      ]
+    },
+    "Red Bull Ring": {
+      "milliseconds": 95320,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 570S GT4"
+      ]
+    },
+    "Silverstone": {
+      "milliseconds": 129085,
+      "patch": "v1.9.12",
+      "cars": [
+        "Alpine A110 GT4"
+      ]
+    },
+    "Snetterton": {
+      "milliseconds": 115584,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ginetta G55 GT4"
+      ]
+    },
+    "Spa-Francorchamps": {
+      "milliseconds": 149567,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Suzuka": {
+      "milliseconds": 136025,
+      "patch": "v1.9.7",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Valencia": {
+      "milliseconds": 98262,
+      "patch": "v1.9.12",
+      "cars": [
+        "McLaren 570S GT4"
+      ]
+    },
+    "Zandvoort": {
+      "milliseconds": 103337,
+      "patch": "v1.9.12",
+      "cars": [
+        "Mercedes-AMG GT4"
+      ]
+    },
+    "Zolder": {
+      "milliseconds": 95670,
+      "patch": "v1.9.12",
+      "cars": [
+        "Chevrolet Camaro GT4.R"
+      ]
+    }
+  },
+  "Porsche Cup": {
+    "Laguna Seca": {
+      "milliseconds": 90180,
+      "patch": "v1.9.12",
+      "cars": [
+        "Porsche 992 GT3 Cup"
+      ]
+    },
+    "Nürburgring 24H": {
+      "milliseconds": 501918,
+      "patch": "v1.9.12",
+      "cars": [
+        "Porsche 992 GT3 Cup"
+      ]
+    },
+    "Oulton Park": {
+      "milliseconds": 95827,
+      "patch": "v1.9.3.1",
+      "cars": [
+        "Porsche 992 GT3 Cup"
+      ]
+    },
+    "Suzuka": {
+      "milliseconds": 120100,
+      "patch": "v1.8.11.1",
+      "cars": [
+        "Porsche 991 II GT3 Cup"
+      ]
+    },
+    "Watkins Glen": {
+      "milliseconds": 104238,
+      "patch": "v1.9.5",
+      "cars": [
+        "Porsche 992 GT3 Cup"
+      ]
+    }
+  },
+  "Super Trofeo": {
+    "Barcelona": {
+      "milliseconds": 108936,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "COTA": {
+      "milliseconds": 128725,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "Kyalami": {
+      "milliseconds": 102890,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "Misano": {
+      "milliseconds": 94985,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "Monza": {
+      "milliseconds": 108380,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "Nürburgring 24H": {
+      "milliseconds": 505817,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "Red Bull Ring": {
+      "milliseconds": 90037,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    },
+    "Spa-Francorchamps": {
+      "milliseconds": 146832,
+      "patch": "v1.9.12",
+      "cars": [
+        "Lamborghini Huracan Super Trofeo EVO2"
+      ]
+    }
+  },
+  "Ferrari Challenge": {
+    "Barcelona": {
+      "milliseconds": 112995,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Kyalami": {
+      "milliseconds": 102915,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Misano": {
+      "milliseconds": 96752,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Monza": {
+      "milliseconds": 112047,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Nürburgring 24H": {
+      "milliseconds": 509627,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Paul Ricard": {
+      "milliseconds": 119695,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Red Bull Ring": {
+      "milliseconds": 90032,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Suzuka": {
+      "milliseconds": 128282,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    },
+    "Watkins Glen": {
+      "milliseconds": 111760,
+      "patch": "v1.9.12",
+      "cars": [
+        "Ferrari 488 Challenge Evo"
+      ]
+    }
+  },
+  "TCX": {
+    "Nürburgring 24H": {
+      "milliseconds": 510372,
+      "patch": "v1.9.12",
+      "cars": [
+        "BMW M2 CS Racing"
+      ]
+    },
+    "Watkins Glen": {
+      "milliseconds": 122890,
+      "patch": "v1.9.5",
+      "cars": [
+        "BMW M2 CS Racing"
+      ]
+    }
+  }
+}

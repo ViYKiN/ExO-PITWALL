@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export const ACC = 'Assetto Corsa Competizione'
 export const RANKS = ['ALIEN', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE']
-export const RANK_LIMITS = [1000, 1015, 1030, 1050, 1050]
+export const RANK_LIMITS = [1007.5, 1015, 1030, 1050, 1050]
 const norm = v => typeof v === 'string' ? v.trim().toLowerCase() : ''
 const nonempty = v => typeof v === 'string' && v.trim().length > 0
 
@@ -107,23 +107,29 @@ export function benchmarkClass(r) {
   }
   return ['GT3','GT2','GT4','Porsche Cup','Super Trofeo','Ferrari Challenge','TCX'].find(x => norm(x) === c) ?? null
 }
-export function benchmarkTime(data, cls, track) {
+export function benchmarkTime(data, cls, track, conditions='Dry') {
   if (!cls || !Object.hasOwn(data,cls)) return null
   const group = data[cls]
-  const key = Object.keys(group).find(t => norm(t) === norm(track))
-  const ms = key && group[key]
+  const conditionKey = Object.keys(group).find(c => norm(c) === norm(conditions))
+  const tracks = conditionKey && group[conditionKey] && typeof group[conditionKey] === 'object' ? group[conditionKey] : conditions === 'Dry' ? group : {}
+  const key = Object.keys(tracks).find(t => norm(t) === norm(track))
+  const ms = key && tracks[key]
   return Number.isSafeInteger(ms) && ms > 0 ? ms : null
 }
+export function eligibleForRating(r) {
+  return lapRecordValid(r) && r.game === ACC && !!benchmarkClass(r) && ['Dry','Damp','Wet'].includes(r.conditions)
+}
 export function referenceFor(data, r) {
-  return r.game === ACC && r.conditions === 'Dry' && r.session === 'Race'
-    ? benchmarkTime(data, benchmarkClass(r), r.track) : null
+  return eligibleForRating(r)
+    ? benchmarkTime(data, benchmarkClass(r), r.track, r.conditions) : null
 }
 export function rank(ms, reference) {
   if (!Number.isFinite(ms) || ms <= 0 || !Number.isFinite(reference) || reference <= 0) return 'Pending'
   // Compare integer milliseconds to the same rounded-down boundaries displayed in the directory.
-  const i = RANK_LIMITS.slice(0,4).findIndex(limit => ms <= Math.floor(reference*limit/1000))
+  const i = RANK_LIMITS.slice(0,4).findIndex(limit => ms <= cutoffTime(reference,limit))
   return RANKS[i < 0 ? 4 : i]
 }
+export const cutoffTime = (reference,limit) => Math.floor(reference*limit/1000)
 export function overallRating(records, data) {
   const rated = bestRecords(records).map(r => ({r, ref:referenceFor(data,r)})).filter(x => x.ref)
   if (!rated.length) return {label:'Unrated', count:0}
