@@ -1,13 +1,16 @@
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from './supabase'
 import {teamInviteUrl} from './teamNavigation'
+import {teamCapacityView} from './teamCapacity.js'
 const allowed=new Set(['Team management permission required.','Registered member access required.','Recruitment is closed.','Invite link limit reached.','Invite link no longer available.','Save your member driver profile first.','Leave your current team before joining another.','This team requires at least one publicly shared eligible lap.','Team driver limit reached.'])
 const errorText=e=>allowed.has(e?.message)?e.message:'Could not complete the invitation request. Refresh and try again.'
 async function rpc(name,args){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data}
 const date=value=>new Date(value).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
-export function TeamInviteLinks({teamId,closed}){
+export function TeamInviteLinks({teamId,closed,full=false}){
  const [links,L]=useState(null),[created,C]=useState(null),[error,E]=useState(''),[busy,B]=useState(false),[notice,N]=useState(''),[revision,R]=useState(0)
  const [copyStatus,CS]=useState('')
+ const [capacityNotice,CN]=useState(0)
+ useEffect(()=>{if(!capacityNotice)return;const timer=setTimeout(()=>CN(0),5000);return()=>clearTimeout(timer)},[capacityNotice])
  useEffect(()=>{
   if(!copyStatus)return
   const timer=setTimeout(()=>CS(''),3000)
@@ -33,7 +36,8 @@ export function TeamInviteLinks({teamId,closed}){
   <h3>Shareable team invitations</h3>
   <p>Send a private ExOPITWALL invitation to one driver. Each link works once and expires after seven days. Your current recruitment requirements apply.</p>
   {closed&&<p>Recruitment is closed. Reopen recruitment to create links.</p>}
-  <button type="button" className="primary-button" disabled={busy||closed||!links} onClick={()=>perform('create')}>Create invite link</button>
+  {full&&<p>Team full. Existing links can still be cancelled.</p>}
+  <button type="button" className="primary-button" disabled={busy||closed||!links} onClick={()=>full?CN(Date.now()):perform('create')}>Create invite link</button>{capacityNotice>0&&full&&<p className="account-error" role="alert"><strong>Team capacity reached.</strong> Free up a space before inviting another driver.</p>}
   {['localhost','127.0.0.1','[::1]'].includes(window.location.hostname)&&<p className="account-note">This is a localhost test link. Other people need an invitation generated on the live website.</p>}
   {created&&<div className="v5-inset">
    <label className="v5-field"><span>Private invite link</span><input readOnly value={created.url} onFocus={e=>e.target.select()}/></label>
@@ -56,10 +60,12 @@ export function PendingTeamInvite({token,state,onDismiss,onJoined,openProfile,re
   try{const result=await rpc('exo_team_accept_invite_link',{p_token:token});if(!result?.ok)throw Error();onJoined()}
   catch(e){E(errorText(e))}finally{B(false);lock.current=false}
  }
- const eligible=state?.published&&!state.membership&&(!detail?.requirePublicLaps||state.hasPublicLaps)
+ const full=teamCapacityView(detail?.capacity)?.full===true
+ const eligible=!full&&state?.published&&!state.membership&&(!detail?.requirePublicLaps||state.hasPublicLaps)
  return <section className="panel v5-panel team-panel"><h2>Team invitation</h2>
   {loading?<p>Checking invitation…</p>:detail?<><h3>{detail.name} ({detail.tag})</h3>{detail.about&&<p className="team-about">{detail.about}</p>}<p>Expires {date(detail.expiresAt)}. Accepting joins this team as a driver.</p>
    {state?.membership?<p>{detail.teamId === state.membership.teamId ? "You are already a member of this team." : "You must leave your current team before accepting this invitation."}</p>:!state?.published?<><p>Save your member driver profile first.</p><button className="secondary-button" onClick={openProfile}>Open driver profile</button></>:detail.requirePublicLaps&&!state.hasPublicLaps?<p>This team requires at least one publicly shared eligible lap. Enable lap sharing and publish an eligible lap, then return here.</p>:null}
+   {full&&<p>Team full. You can accept once a space becomes available.</p>}
    <button className="primary-button" disabled={busy||!eligible} onClick={accept}>Accept invitation</button>
   </>:<p>{error?'Invitation could not be checked.':'This invitation is expired, cancelled, used or unavailable.'}</p>}
   <button className="secondary-button" disabled={busy} onClick={onDismiss}>Dismiss invitation</button>

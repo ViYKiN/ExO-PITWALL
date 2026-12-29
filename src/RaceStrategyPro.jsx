@@ -8,7 +8,7 @@ const descriptions=['Evenly distribute race laps','Extend the opening stint','Pi
 const time=seconds=>Number.isFinite(seconds)?Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s':'—'
 const litres=n=>Number.isFinite(n)?n+' L':'—'
 const safeErrors=new Set(['Driver PRO access required.','Invalid saved strategy.','Saved strategy limit reached.','Strategy changed or unavailable. Reload saved strategies.','No links, advertising or external promotion are allowed on ExOPITWALL.'])
-const message=e=>safeErrors.has(e?.message)?e.message:'Could not complete the saved strategy request. Try again.'
+const message=e=>e?.message==='Driver PRO access required.'?'ExOPITWALL PRO access required.':safeErrors.has(e?.message)?e.message:'Could not complete the saved strategy request. Try again.'
 async function rpc(name,args){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data}
 
 export function AdvancedControls({race,settings,onChange,result}){
@@ -116,7 +116,7 @@ export function SavedStrategies({store,onLoad,onDelete,onRename}){
  const invalid=editing?strategyNameError(name):''
  return <section className="panel v5-panel">
   <div className="v5-line"><h2>Saved strategies</h2><button type="button" className="secondary-button" disabled={store.loading||store.busy} onClick={store.refresh}>Refresh</button></div>
-  <p className="account-note">Private to your account. Available on your signed-in devices with Driver PRO.</p>
+  <p className="account-note">Private to your account. Available on your signed-in devices with ExOPITWALL PRO.</p>
   {store.loading&&<p>Loading saved strategies…</p>}
   {store.error&&<p className="account-error" role="alert">{store.error}</p>}
   {!store.loading&&!store.error&&!store.rows.length&&<p>No saved strategies. Calculate a race strategy and select Save strategy.</p>}

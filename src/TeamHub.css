@@ -70,3 +70,17 @@
 .team-back{margin-bottom:15px}
 @media(max-width:650px){.team-profile-shell{padding:16px}.team-profile-hero{gap:14px}.team-profile-logo{flex-basis:72px}.team-profile-logo .team-badge{width:72px;height:72px;min-width:72px;min-height:72px}.team-profile-tabs button{flex:1 1 calc(50% - 8px)}.team-profile-content .team-row{align-items:flex-start}.team-profile-meta>div{padding:12px}}
 @media(max-width:390px){.team-profile-meta{grid-template-columns:1fr}}
+
+/* Capacity is independent of the viewer's personal entitlement. */
+.team-capacity{--capacity-color:#b9c2cc;display:grid;gap:10px;border:1px solid var(--border,#343a45);border-radius:10px;background:#15191f;padding:18px;margin:12px 0}
+.team-capacity-pro{--capacity-color:var(--accent,#00d4ff)}
+.team-capacity-heading,.team-capacity-count{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.team-capacity-heading h3,.team-capacity p{margin:0}
+.team-capacity-tier{color:var(--capacity-color);font-size:.82rem;font-weight:800;letter-spacing:.035em}
+.team-capacity-count strong{font-size:1.65rem;color:var(--capacity-color);font-variant-numeric:tabular-nums}
+.team-capacity-count strong span{font-size:1.15rem}
+.team-capacity-count>span{color:var(--capacity-color);font-weight:700}
+.team-capacity-track{height:9px;border-radius:9px;background:#303640;overflow:hidden}
+.team-capacity-track>div{height:100%;border-radius:inherit;background:var(--capacity-color)}
+.team-capacity p{color:var(--muted,#a3adb9);font-size:.85rem;line-height:1.45}
+.team-capacity .team-capacity-warning{color:#e1e5eb}

@@ -8,7 +8,7 @@ import './DriverProfile.css'
 import './MemberProfiles.css'
 import MemberProfilePrivacy from './MemberProfilePrivacy'
 import {supabase} from './supabase'
-import {games} from './simData'
+import {simulatorOptions,platformOptions,validSimulatorEdit,validPreferenceEdit,canSelectPlatform} from './simulatorAvailability.js'
 import {hasPromotion,PROMOTION_MESSAGE} from './contentPolicy.js'
 const platforms=['PS5','Xbox','PC']
 const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
@@ -21,6 +21,7 @@ const normalizeNationality=value=>validNationalities.has(value)?value:''
 const blank={driver_name:'',nationality:'',platforms:[],gamertags:{},primary_simulator:''}
 export default function DriverProfile({userId,onBusy}){
  const [profile,setProfile]=useState(blank),[loading,setLoading]=useState(true),[failed,setFailed]=useState(false),[saving,setSaving]=useState(false),[avatarBusy,setAvatarBusy]=useState(false),[discordBusy,setDiscordBusy]=useState(false),[visibilityBusy,setVisibilityBusy]=useState(false),[unsaved,setUnsaved]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('')
+ const [savedPreferences,setSavedPreferences]=useState(blank)
  const [publication,setPublication]=useState(null),[displayMode,setDisplayMode]=useState(''),[acknowledged,setAcknowledged]=useState(false)
  useEffect(()=>{
   let active=true
@@ -31,7 +32,7 @@ export default function DriverProfile({userId,onBusy}){
    if(!active)return
    if(profileResult.error||publicResult.error||typeof publicResult.data?.published!=='boolean'){setFailed(true);setError('Could not load your profile. Reopen this page to retry.');return}
    const saved=profileResult.data
-   if(saved)setProfile({...blank,driver_name:typeof saved.driver_name==='string'?saved.driver_name:'',nationality:normalizeNationality(saved.nationality),primary_simulator:typeof saved.primary_simulator==='string'?saved.primary_simulator:'',platforms:Array.isArray(saved.platforms)?saved.platforms.filter(p=>platforms.includes(p)):[],gamertags:Object.fromEntries(platforms.map(p=>[p,typeof saved.gamertags?.[p]==='string'?saved.gamertags[p]:'']))})
+   if(saved){setSavedPreferences({primary_simulator:saved.primary_simulator||'',platforms:Array.isArray(saved.platforms)?saved.platforms:[]});setProfile({...blank,driver_name:typeof saved.driver_name==='string'?saved.driver_name:'',nationality:normalizeNationality(saved.nationality),primary_simulator:typeof saved.primary_simulator==='string'?saved.primary_simulator:'',platforms:Array.isArray(saved.platforms)?saved.platforms.filter(p=>platforms.includes(p)):[],gamertags:Object.fromEntries(platforms.map(p=>[p,typeof saved.gamertags?.[p]==='string'?saved.gamertags[p]:'']))})}
    setPublication(publicResult.data);setDisplayMode(publicResult.data.display_mode||'');setAcknowledged(publicResult.data.published)
   }).catch(()=>{if(active){setFailed(true);setError('Could not load your profile. Reopen this page to retry.')}}).finally(()=>{if(active)setLoading(false)})
   return()=>{active=false}
@@ -42,6 +43,7 @@ export default function DriverProfile({userId,onBusy}){
  async function save(e){
   e.preventDefault()
   if(saving||failed||avatarBusy||discordBusy||visibilityBusy||!acknowledged||!validChoice||!publication)return
+  if((profile.primary_simulator&&!validSimulatorEdit(profile.primary_simulator,savedPreferences.primary_simulator))||!validPreferenceEdit(profile.platforms,savedPreferences.platforms,canSelectPlatform)){setError('This simulator or platform is coming soon.');return}
   if([profile.driver_name,...profile.platforms.map(p=>profile.gamertags[p])].some(hasPromotion)){setError(PROMOTION_MESSAGE);return}
   setSaving(true);onBusy(true);setNotice('');setError('')
   let saved=false
@@ -49,6 +51,7 @@ export default function DriverProfile({userId,onBusy}){
    const result=await supabase.from('driver_profiles').upsert({...profile,nationality:normalizeNationality(profile.nationality),driver_name:profile.driver_name.trim(),gamertags:Object.fromEntries(profile.platforms.map(p=>[p,(profile.gamertags[p]||'').trim()])),user_id:userId,updated_at:new Date().toISOString()},{onConflict:'user_id'})
    if(result.error)throw result.error
    saved=true
+   setSavedPreferences({primary_simulator:profile.primary_simulator,platforms:[...profile.platforms]})
    const publicResult=await supabase.rpc('publish_my_member_profile',{p_display_mode:displayMode,p_acknowledged:true})
    if(publicResult.error||publicResult.data?.published!==true||publicResult.data?.display_mode!==displayMode)throw Error()
    setPublication(publicResult.data);setUnsaved(false);setNotice('Your member profile has been saved.')
@@ -73,9 +76,9 @@ export default function DriverProfile({userId,onBusy}){
   <fieldset disabled={saving||failed||avatarBusy||discordBusy||visibilityBusy} className="driver-profile-fields">
    <label>Driver name<input maxLength={40} required value={profile.driver_name} onChange={e=>change('driver_name',e.target.value)}/></label>
    <div className="driver-profile-choice"><span>Nationality</span><ProfileSelect value={profile.nationality} options={countries} placeholder="Select nationality" emptyLabel="No nationality" searchLabel="Search nationalities" onChange={v=>change('nationality',normalizeNationality(v))}/></div>
-   <label>Platforms</label><div className="profile-platforms">{platforms.map(p=><button key={p} type="button" aria-pressed={profile.platforms.includes(p)} onClick={()=>change('platforms',profile.platforms.includes(p)?profile.platforms.filter(x=>x!==p):[...profile.platforms,p])}>{p}</button>)}</div>
+   <label>Platforms</label><div className="profile-platforms">{platformOptions(profile.platforms.includes('PC')?'PC':'').map(({value:p,label,disabled})=><button key={p} type="button" disabled={disabled} aria-pressed={profile.platforms.includes(p)} onClick={()=>change('platforms',profile.platforms.includes(p)?profile.platforms.filter(x=>x!==p):[...profile.platforms,p])}>{label}</button>)}</div>
    {profile.platforms.map(p=><label key={p}>{p} Gamertag<input maxLength={80} value={profile.gamertags[p]||''} onChange={e=>change('gamertags',{...profile.gamertags,[p]:e.target.value})}/></label>)}
-   <div className="driver-profile-choice"><span>Primary simulator</span><ProfileSelect value={profile.primary_simulator} options={Object.keys(games).map(g=>[g,g])} placeholder="Select simulator" emptyLabel="No simulator" searchLabel="Search simulators" onChange={v=>change('primary_simulator',v)}/></div>
+   <div className="driver-profile-choice"><span>Primary simulator</span><ProfileSelect value={profile.primary_simulator} options={simulatorOptions(profile.primary_simulator,savedPreferences.primary_simulator===profile.primary_simulator&&savedPreferences.platforms.includes('PC')).map(o=>[o.value,o.label,o.disabled])} placeholder="Select simulator" emptyLabel="No simulator" searchLabel="Search simulators" onChange={v=>change('primary_simulator',v)}/></div>
    <div className="mp-policy">
     <label>Display name shown on member profiles<select required value={validChoice?displayMode:''} onChange={e=>{setDisplayMode(e.target.value);setUnsaved(true);setNotice('');setError('')}}><option value="" disabled>Choose your display name</option>{choices.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
     <p>Choose your driver name or one of your saved gamertags. Leaderboard sharing is a separate setting and currently uses your driver name.</p><p>{PROMOTION_MESSAGE}</p>
@@ -93,7 +96,7 @@ function ProfileSelect({value,options,placeholder,emptyLabel,searchLabel,onChang
   const panelId=useId()
   const matches=options.filter(([,name])=>name.toLowerCase().includes(query.trim().toLowerCase()))
   const choose=code=>{
-    if(code===''||options.some(([id])=>id===code)){
+    if(code===''||options.some(([id,,disabled])=>id===code&&!disabled)){
       onChange(code)
       setQuery('')
       setOpen(false)
@@ -109,7 +112,7 @@ function ProfileSelect({value,options,placeholder,emptyLabel,searchLabel,onChang
       <input type="search" aria-label={searchLabel} placeholder={searchLabel+'…'} autoComplete="off" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/>
       <div className="profile-options">
         <button type="button" aria-pressed={!value} onClick={()=>choose('')}>{emptyLabel}</button>
-        {matches.map(([code,name])=><button type="button" key={code} aria-pressed={value===code} onClick={()=>choose(code)}>{name}</button>)}
+        {matches.map(([code,name,disabled])=><button type="button" key={code} disabled={disabled} aria-pressed={value===code} onClick={()=>choose(code)}>{name}</button>)}
         {!matches.length&&<p role="status" className="profile-no-results">No matches found. Choose an option from the list or leave blank.</p>}
       </div>
     </div>}

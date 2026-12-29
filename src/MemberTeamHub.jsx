@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {simulatorPreferenceOptions,platformOptions,validPreferenceEdit,canSelectSimulator,canSelectPlatform} from './simulatorAvailability.js'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from './supabase'
 import {openMemberAccount} from './MemberDirectory'
@@ -9,6 +10,8 @@ import {TEAM_TABS,tabStorage,readChoice,saveChoice} from './teamNavigation'
 import {hasPromotion,validateTeam,PROMOTION_MESSAGE} from './contentPolicy.js'
 import './MemberAccess.css'
 import './TeamHub.css'
+import TeamCapacity from './TeamCapacity.jsx'
+import {teamCapacityView} from './teamCapacity.js'
 
 const empty={name:'',tag:'',about:'',recruitment:'applications',require_public_laps:false,platforms:[],simulators:[]}
 const modes={applications:'Applications open',invite_only:'Invite only',closed:'Recruitment closed'}
@@ -41,6 +44,7 @@ function TeamForm({initial=empty,onSave,busy,label}){
  function submit(e){
   e.preventDefault();if(busy)return
   const issue=validateTeam(f);if(issue){E(issue);return}
+  if(!validPreferenceEdit(f.platforms,initial.platforms,canSelectPlatform)||!validPreferenceEdit(f.simulators,initial.simulators,canSelectSimulator)){E('This simulator or platform is coming soon.');return}
   onSave({p_name:f.name.trim(),p_tag:f.tag.trim().toUpperCase(),p_about:f.about.trim(),p_recruitment:f.recruitment,p_require_public_laps:f.require_public_laps,p_platforms:f.platforms,p_simulators:f.simulators})
  }
  return <form className="ma-team-form" onSubmit={submit}>
@@ -51,7 +55,7 @@ function TeamForm({initial=empty,onSave,busy,label}){
   <label className="v5-field"><span>Recruitment</span><select disabled={busy} value={f.recruitment} onChange={e=>change('recruitment',e.target.value)}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <label className="team-check"><input type="checkbox" checked={f.require_public_laps} disabled={busy} onChange={e=>change('require_public_laps',e.target.checked)}/> Require publicly shared lap times</label>
   <small>Drivers must have at least one eligible public lap when applying and joining. This includes invitations.</small>
-  {[[platforms,'platforms','Preferred platforms'],[simulators,'simulators','Preferred simulators']].map(([choices,key,label])=><fieldset className="team-options" key={key}><legend>{label}</legend>{choices.map(v=><label key={v}><input type="checkbox" disabled={busy} checked={f[key].includes(v)} onChange={e=>change(key,e.target.checked?[...f[key],v]:f[key].filter(x=>x!==v))}/>{v}</label>)}</fieldset>)}
+  {[[platformOptions(f.platforms.includes('PC')?'PC':''),'platforms','Preferred platforms'],[simulatorPreferenceOptions(f.simulators,initial.platforms?.includes('PC')),'simulators','Preferred simulators']].map(([choices,key,label])=><fieldset className="team-options" key={key}><legend>{label}</legend>{choices.map(({value:v,label:text,disabled})=><label key={v}><input type="checkbox" disabled={busy||disabled} checked={f[key].includes(v)} onChange={e=>change(key,e.target.checked?[...f[key],v]:f[key].filter(x=>x!==v))}/>{text}</label>)}</fieldset>)}
   <p className="ma-team-note">{PROMOTION_MESSAGE} Recruit drivers using invitations or applications here.</p>
   {error&&<p className="account-error" role="alert">{error}</p>}
   <button type="submit" className="primary-button" disabled={busy}>{label}</button>
@@ -91,13 +95,17 @@ function ApplicationForm({state,act,busy,team,onCancel}){
  </form>
 }
 function TeamDetails({id,state,act,busy,revision,onBack}){
+ const [capacityNotice,CN]=useState(0)
+ useEffect(()=>{if(!capacityNotice)return;const timer=setTimeout(()=>CN(0),5000);return()=>clearTimeout(timer)},[capacityNotice])
  const [team,T]=useState(null),[error,E]=useState(''),[editing,Q]=useState(false),[invite,V]=useState(false),[apply,A]=useState(false),[inspect,J]=useState(null),[logo,G]=useState(null),[section,H]=useState(()=>readChoice(tabStorage(),'exo-team-detail-v1:'+id,detailTabs,'Overview')),[reportOpen,RO]=useState(false)
  useEffect(()=>{let alive=true;T(null);G(null);E('');Q(false);V(false);A(false);J(null);RO(false);Promise.all([rpc('exo_team_detail',{p_team:id}),rpc('exo_team_logos_for',{p_ids:[id]})]).then(([v,logos])=>{if(alive){T(v);G(logos?.[id]);if(!v)E('Team no longer available.')}}).catch(e=>{if(alive)E(msg(e))});return()=>{alive=false}},[id,revision])
+ useEffect(()=>{let alive=true,sequence=0;const refresh=()=>{const call=++sequence;rpc('exo_team_detail',{p_team:id}).then(v=>{if(alive&&call===sequence&&v)T(old=>old?{...old,capacity:v.capacity}:old)}).catch(()=>{})};const timer=window.setInterval(refresh,60000);return()=>{alive=false;window.clearInterval(timer)}},[id,revision])
  const tabs=team?detailTabs.filter(v=>v==='Overview'||v==='Drivers'||v==='Recruitment'&&['owner','manager'].includes(team.myRole)||v==='Settings'&&!!team.myRole):['Overview','Drivers']
  const active=tabs.includes(section)?section:'Overview'
  useEffect(()=>{if(team)saveChoice(tabStorage(),'exo-team-detail-v1:'+id,active)},[team,id,active])
  if(!team)return <Panel title="Team profile">{onBack&&<Button onClick={onBack}>Back to teams</Button>}<p role={error?'alert':'status'}>{error||'Loading team…'}</p></Panel>
  const owner=team.myRole==='owner',manager=owner||team.myRole==='manager',membership=state.membership
+ const full=teamCapacityView(team.capacity)?.full===true
  const call=(action,args={},confirmText)=>{if(!confirmText||window.confirm(confirmText))act(action,{p_team:id,...args})}
  const requestAction=(action,r)=>call(action,{p_request:r.id})
  return <div className="team-profile-workspace">
@@ -126,12 +134,13 @@ function TeamDetails({id,state,act,busy,revision,onBack}){
      <div><dt>Simulators</dt><dd>{team.simulators?.join(' · ')||'All simulators'}</dd></div>
      <div><dt>Public lap times</dt><dd>{team.require_public_laps?'Required to join':'Not required'}</dd></div>
     </dl>
+    <TeamCapacity value={team.capacity}/>
     <div className="team-profile-join">
-   {!membership&&state.published&&!team.myRequest&&team.recruitment==='applications'&&<Button variant="primary" disabled={busy||team.require_public_laps&&!state.hasPublicLaps} onClick={()=>A(true)}>Apply to team</Button>}
+   {!membership&&state.published&&!team.myRequest&&team.recruitment==='applications'&&<Button variant="primary" disabled={busy||full||team.require_public_laps&&!state.hasPublicLaps} onClick={()=>A(true)}>Apply to team</Button>}
    {!membership&&team.require_public_laps&&!state.hasPublicLaps&&<p>Enable leaderboard sharing and publish at least one eligible lap to join this team.</p>}
-   {apply&&!membership&&!team.myRequest&&(!team.require_public_laps||state.hasPublicLaps)&&<ApplicationForm state={state} act={act} busy={busy} team={team} onCancel={()=>A(false)}/>}
+   {apply&&!full&&!membership&&!team.myRequest&&(!team.require_public_laps||state.hasPublicLaps)&&<ApplicationForm state={state} act={act} busy={busy} team={team} onCancel={()=>A(false)}/>}
    {!membership&&team.myRequest&&<div className="ma-team-actions"><span>{team.myRequest.kind==='application'?'Application pending':'You have an invitation'}</span>
-    {team.myRequest.kind==='application'?<Button disabled={busy} onClick={()=>requestAction('cancel_request',team.myRequest)}>Withdraw application</Button>:<><Button variant="primary" disabled={busy||team.require_public_laps&&!state.hasPublicLaps} onClick={()=>requestAction('accept_request',team.myRequest)}>Accept invitation</Button><Button disabled={busy} onClick={()=>requestAction('decline_request',team.myRequest)}>Decline</Button></>}
+    {team.myRequest.kind==='application'?<Button disabled={busy} onClick={()=>requestAction('cancel_request',team.myRequest)}>Withdraw application</Button>:<><Button variant="primary" disabled={busy||full||team.require_public_laps&&!state.hasPublicLaps} onClick={()=>requestAction('accept_request',team.myRequest)}>Accept invitation</Button><Button disabled={busy} onClick={()=>requestAction('decline_request',team.myRequest)}>Decline</Button></>}
    </div>}
    {!membership&&!state.published&&<p>Save your member driver profile before applying or accepting invitations.</p>}
    {membership&&membership.teamId!==id&&<p>You already belong to a team.</p>}
@@ -149,14 +158,15 @@ function TeamDetails({id,state,act,busy,revision,onBack}){
    </div>}
    {active==='Recruitment'&&manager&&<div className="team-profile-content">
     <div className="team-section-heading"><h3>Recruitment</h3><span className="team-status-chip">{modes[team.recruitment]}</span></div>
-    <section className="team-management-card"><div className="team-section-heading"><h3>Applications and sent invitations</h3><Button disabled={busy||team.recruitment==='closed'} onClick={()=>V(x=>!x)}>{invite?'Close driver search':'Invite driver'}</Button></div>
-    {invite&&<InvitePicker teamId={id} act={act} busy={busy} excluded={[...team.members,...team.requests].map(m=>m.publicId)}/>}
+    <TeamCapacity value={team.capacity}/>
+    <section className="team-management-card"><div className="team-section-heading"><h3>Applications and sent invitations</h3><Button disabled={busy||team.recruitment==='closed'} onClick={()=>full?CN(Date.now()):V(x=>!x)}>{invite?'Close driver search':'Invite driver'}</Button></div>
+    {capacityNotice>0&&full&&<p className="account-error" role="alert"><strong>Team capacity reached.</strong> Free up a space before inviting another driver.</p>}{invite&&!full&&<InvitePicker teamId={id} act={act} busy={busy} excluded={[...team.members,...team.requests].map(m=>m.publicId)}/>}
    {!team.requests.length&&<p>No pending requests.</p>}
    {team.requests.map(r=><div key={r.id} className="team-row v5-item"><div><strong>{driverName(r.name)}</strong><p>{r.kind==='application'?'Application':'Invitation sent'}</p>{r.kind==='application'&&<><p>{r.experience} · {r.format}</p>{r.message&&<p className="team-about">{safeText(r.message)}</p>}<small>{r.hasPublicLaps?'Public laps available':'No publicly shared eligible laps'}</small></>}{r.publicId&&<div><Button onClick={()=>J(inspect===r.publicId?null:r.publicId)}>{inspect===r.publicId?'Close profile':'View driver profile & lap times'}</Button>{inspect===r.publicId&&<DriverProfile key={r.publicId} publicId={r.publicId}/>}</div>}</div><div className="ma-team-actions">
-    {r.kind==='application'?<><Button variant="primary" disabled={busy||team.require_public_laps&&!r.hasPublicLaps} onClick={()=>requestAction('accept_request',r)}>Accept</Button><Button disabled={busy} onClick={()=>requestAction('decline_request',r)}>Decline</Button></>:<Button disabled={busy} onClick={()=>requestAction('cancel_request',r)}>Cancel invitation</Button>}
+    {r.kind==='application'?<><Button variant="primary" disabled={busy||full||team.require_public_laps&&!r.hasPublicLaps} onClick={()=>requestAction('accept_request',r)}>Accept</Button><Button disabled={busy} onClick={()=>requestAction('decline_request',r)}>Decline</Button></>:<Button disabled={busy} onClick={()=>requestAction('cancel_request',r)}>Cancel invitation</Button>}
    </div></div>)}
     </section>
-    <TeamInviteLinks key={id} teamId={id} closed={team.recruitment==='closed'}/>
+    <TeamInviteLinks key={id} teamId={id} closed={team.recruitment==='closed'} full={full}/>
    </div>}
    {active==='Settings'&&team.myRole&&<div className="team-profile-content">
     {manager&&<><section className="team-management-card"><div className="team-section-heading"><h3>Team details</h3><Button disabled={busy} onClick={()=>Q(x=>!x)}>{editing?'Cancel editing':'Edit team'}</Button></div>
@@ -217,8 +227,8 @@ function TeamHub({userId,inviteToken,onDismissInvite}){
    {tab==='Find Teams'&&(selected?<TeamDetails key={selected} id={selected} state={state} act={act} busy={busy} revision={revision} onBack={()=>D(null)}/>:<Directory revision={revision} select={D}/>)}
    {tab==='Invitations & Applications'&&<Panel title="Your invitations and applications">
     {!state.requests.length&&<p>No pending invitations or applications.</p>}
-    {state.requests.map(r=><div className="team-row v5-item" key={r.id}><div><strong>{safeText(r.name)} ({safeText(r.tag)})</strong><p>{r.kind==='invitation'?'Invitation received':'Application pending'}</p></div><div className="ma-team-actions">
-     {r.kind==='invitation'?<><Button variant="primary" disabled={busy||!state.published||!!state.membership} onClick={()=>act('accept_request',{p_request:r.id})}>Accept</Button><Button disabled={busy} onClick={()=>act('decline_request',{p_request:r.id})}>Decline</Button></>:<Button disabled={busy} onClick={()=>act('cancel_request',{p_request:r.id})}>Withdraw</Button>}
+    {state.requests.map(r=><div className="team-row v5-item" key={r.id}><div><strong>{safeText(r.name)} ({safeText(r.tag)})</strong><p>{r.kind==='invitation'?'Invitation received':'Application pending'}</p>{teamCapacityView(r.capacity)?.full&&<p className="team-muted">Team full</p>}</div><div className="ma-team-actions">
+     {r.kind==='invitation'?<><Button variant="primary" disabled={busy||!state.published||!!state.membership||teamCapacityView(r.capacity)?.full===true} onClick={()=>act('accept_request',{p_request:r.id})}>Accept</Button><Button disabled={busy} onClick={()=>act('decline_request',{p_request:r.id})}>Decline</Button></>:<Button disabled={busy} onClick={()=>act('cancel_request',{p_request:r.id})}>Withdraw</Button>}
     </div></div>)}
    {!!state.notices?.length&&<><h3>Recent decisions</h3>{state.notices.map(n=><div key={n.id} className="v5-item"><strong>{safeText(n.name)}</strong><p>{n.kind==='application'?'Application':'Invitation'} · {n.outcome}</p></div>)}</>}
    </Panel>}

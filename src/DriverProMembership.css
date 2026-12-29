@@ -14,3 +14,8 @@
 .driver-pro-membership.expiring .driver-pro-progress i{background:#e9bd50}
 .driver-pro-membership.compact{padding:12px 14px;margin-bottom:16px}
 .mp-identity .driver-pro-badge{margin:4px 0}
+
+.driver-pro-plan-name{color:#edf1f5;font-size:clamp(.95rem,1.5vw,1.15rem);font-weight:800;letter-spacing:.035em;overflow-wrap:anywhere}
+.driver-pro-plan-name span{color:var(--accent,#00d4ff)}
+.driver-pro-membership.basic{border-color:var(--border,#2b303a);border-left-color:#aeb8c4}
+.driver-pro-membership.basic .driver-pro-plan-name span{color:#b9c2cc}

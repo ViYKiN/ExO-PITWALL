@@ -7,6 +7,9 @@ import AdminPanel from './AdminPanel'
 import Leaderboards from './Leaderboards'
 import MemberDirectory,{MemberDirectoryInvite} from './MemberDirectory'
 import DriverProMembership from './DriverProMembership.jsx'
+import Membership,{SimulatorAvailability} from './Membership'
+import {MEMBERSHIP_PAGE,MEMBERSHIP_EVENT} from './proNavigation.js'
+import {simulatorOptions,validSimulatorEdit} from './simulatorAvailability.js'
 import {accountRequiredPages,MemberAccessGate,useMemberAccess} from './MemberAccess'
 import MemberTeamHub from './MemberTeamHub'
 import {tabStorage,readChoice,saveChoice,captureTeamInvite,clearTeamInvite,inviteFromHash} from './teamNavigation'
@@ -182,8 +185,14 @@ function App() {
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [inviteToken,setInviteToken]=useState(()=>captureTeamInvite(window.location,window.history,tabStorage()))
-  const [page, setPage] = useState(()=>inviteToken?'Team Hub':readChoice(tabStorage(),'exo-active-page-v1',['Dashboard','Admin Panel','Feedback',...sections.map(s=>s.name)],'Dashboard'))
+  const [page, setPage] = useState(()=>inviteToken?'Team Hub':readChoice(tabStorage(),'exo-active-page-v1',['Dashboard','Admin Panel','Feedback',MEMBERSHIP_PAGE,...sections.map(s=>s.name)],'Dashboard'))
+  const [membershipReturn,setMembershipReturn]=useState(null)
   useEffect(()=>saveChoice(tabStorage(),'exo-active-page-v1',page),[page])
+  useEffect(()=>{
+    const open=()=>navigate(MEMBERSHIP_PAGE)
+    window.addEventListener(MEMBERSHIP_EVENT,open)
+    return()=>window.removeEventListener(MEMBERSHIP_EVENT,open)
+  },[page])
   useEffect(()=>{
     const onHash=()=>{if(inviteFromHash(window.location.hash)){setInviteToken(captureTeamInvite(window.location,window.history,tabStorage()));setPage('Team Hub')}}
     window.addEventListener('hashchange',onHash)
@@ -272,6 +281,7 @@ chronologicalRecords.forEach(record => {
   }
 
   function changeGame(game) {
+    if(!validSimulatorEdit(game,records.find(record=>record.id===editingId)?.game))return
     setForm(previous => ({
       ...previous,
       game,
@@ -407,7 +417,7 @@ async function uploadSetupPack(event) {
     }
 
     const original = records.find(record => record.id === editingId)
-
+    if(!validSimulatorEdit(form.game,original?.game)){setError('This simulator is coming soon.');return}
     const newRecord = {
       ...form,
       car: form.car.trim(),
@@ -482,6 +492,8 @@ const nextRecords = [
   }
 
   function navigate(destination) {
+    if(destination===MEMBERSHIP_PAGE&&page!==MEMBERSHIP_PAGE)setMembershipReturn(page)
+    else if(destination!==MEMBERSHIP_PAGE)setMembershipReturn(null)
     setPage(destination)
     setAdminTool(null)
     setMessage('')
@@ -515,6 +527,7 @@ const nextRecords = [
               {section.icon} {section.name}{accountRequiredPages.has(section.name)&&!memberAccess.allowed&&<span className="ma-nav-lock" aria-hidden="true">🔒</span>}
             </button>
           ))}
+          <button type="button" className={page===MEMBERSHIP_PAGE?'active':''} onClick={()=>navigate(MEMBERSHIP_PAGE)}>◇ Membership</button>
           {memberAccess.allowed && thresholdStaff.allowed && <button
             className={page === 'Admin Panel' ? 'active' : ''}
             onClick={() => navigate('Admin Panel')}
@@ -531,7 +544,7 @@ const nextRecords = [
         <header>
           <div>
             <div className="eyebrow">SIM RACING MANAGEMENT</div>
-            <h1>{page}</h1><p>{page === 'Admin Panel' ? 'Manage ExOPITWALL' : sections.find(s=>s.name===page)?.description||"Your racing workspace"}</p>
+            <h1>{page}</h1><p>{page === 'Admin Panel' ? 'Manage ExOPITWALL' : page===MEMBERSHIP_PAGE?'BASIC and PRO membership':page==='Race Strategy'?'ACC console: calculate fuel, tyres and pit stops':sections.find(s=>s.name===page)?.description||"Your racing workspace"}</p>
           </div>
           <Account />
         </header>
@@ -549,6 +562,7 @@ const nextRecords = [
             </section>
             {cloudUser&&<DriverProMembership userId={cloudUser}/>}
             {!cloudUser&&<MemberDirectoryInvite compact/>}
+            <SimulatorAvailability compact/>
 
             <div className="stats">
               {[
@@ -650,8 +664,8 @@ const nextRecords = [
                         value={form.game}
                         onChange={event => changeGame(event.target.value)}
                       >
-                        {Object.keys(games).map(game => (
-                          <option key={game}>{game}</option>
+                        {simulatorOptions(records.find(record=>record.id===editingId)?.game,true).map(option => (
+                          <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
                         ))}
                       </select>
                     </label>
@@ -1364,7 +1378,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : page === 'Race Strategy' ? <Strategy/> : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
+) : page === MEMBERSHIP_PAGE ? <Membership userId={cloudUser} returnPage={membershipReturn} onBack={()=>navigate(membershipReturn||'Dashboard')}/> : page === 'Race Strategy' ? null : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
             <p>This feature is currently under development.</p>
@@ -1376,6 +1390,7 @@ const nextRecords = [
             </button>
           </section>
         ))}
+        {(page==='Race Strategy'||page===MEMBERSHIP_PAGE&&membershipReturn==='Race Strategy')&&<div hidden={page!=='Race Strategy'}><Strategy/></div>}
         <OpenSourceNotice />
       </main>
     </div>

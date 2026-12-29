@@ -1,0 +1,11 @@
+# ExOPITWALL V5 — team capacity
+- BASIC-owned teams: 5 drivers including owner; active PRO-owned teams: 50. BASIC drivers may join a PRO-owned team without receiving any individual PRO feature.
+- The existing private owner entitlement helper supplies the allowance. Existing members, requests, and unused links survive expiry/revocation/transfer to BASIC. No new admissions at or above capacity; leaving, removal, role changes, transfer and cancellation remain possible.
+- Team overview and recruitment display actual server count and allowance. The count includes members even if their profiles cannot be shown to this viewer; no private profile details or subscription dates are added to projections.
+- New requests and link creation stop when full; previously issued requests/links may be accepted once the team has a space, subject to their existing eligibility/expiry rules.
+- Team details recheck capacity every minute without resetting the current tab or form. Refresh teams also updates capacity. All writes independently enforce the server limit.
+- The previous 100 ceiling remains as a redundant check in existing RPCs; the new shared write guard enforces the lower 5/50 limits on every admission. No historical migrations are edited.
+- Requires the installed Team Hub Stage 1, Team Hub follow-up and Driver PRO membership migrations. Review installed SQL definitions against supplied sources before applying. The current patch assumes these supplied definitions are authoritative.
+- The new SQL migration is transactional. The separate rollback test embeds exactly its transaction body and uses generated test identities and teams to exercise all three admission routes, capacity boundaries, permissions, downgrade, owner transfer and capacity recovery. Run only on an isolated staging/test database, not production. It aborts if custom auth.users triggers are detected to avoid unknown external effects, and ends with ROLLBACK, never COMMIT.
+- The frontend gracefully displays unavailable capacity against the old schema; this is NOT a substitute for installing the server migration before public use.
+- Local verification: node --test tests/*.test.mjs. Full browser/build and actual PostgreSQL integration testing must still be performed in the user's dev/staging environment.
