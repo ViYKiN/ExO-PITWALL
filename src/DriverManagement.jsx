@@ -99,6 +99,46 @@ function RestrictionsModal({driver,mode,restriction,onClose,onSaved,activeFeatur
   </div>
 }
 
+function IdentityChangeModal({driver,onClose,onSaved}){
+ const [name,setName]=useState(driver.driver_name||'')
+ const [selected,setSelected]=useState(platforms(driver))
+ const [tags,setTags]=useState(driver.gamertags||{})
+ const [ticket,setTicket]=useState('')
+ const [reason,setReason]=useState('')
+ const [confirmed,setConfirmed]=useState(false)
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState('')
+ const lock=useRef(false)
+ async function save(event){
+  event.preventDefault()
+  if(lock.current||!confirmed)return
+  lock.current=true;setBusy(true);setError('')
+  try{
+   await request({action:'change_identity',userId:driver.user_id,name:name.trim(),
+    platforms:selected,gamertags:Object.fromEntries(selected.map(p=>[p,String(tags[p]||'').trim()])),
+    ticket:ticket.trim(),reason:reason.trim(),confirmed:true})
+   onSaved('Driver identity changed. The private ticket and reason were recorded.')
+  }catch(e){setError(e.message)}
+  finally{lock.current=false;setBusy(false)}
+ }
+ return <div className="dm-modal-overlay">
+  <form className="dm-modal" role="dialog" aria-modal="true" aria-labelledby="dm-identity-title" onSubmit={save}>
+   <div className="dm-panel-heading"><h2 id="dm-identity-title">Change locked identity</h2><button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Close</button></div>
+   <p className="dm-callout">Use the member’s private account support ticket. Check their request before changing the saved identity.</p>
+   <label className="dm-field">Driver identity<input required maxLength={40} value={name} onChange={e=>setName(e.target.value)} placeholder="S.Phillips"/></label>
+   <fieldset className="dm-features" disabled={busy}><legend>Gaming platforms</legend>
+    {['PS5','Xbox','PC'].map(p=><label key={p} className="dm-feature-option"><input type="checkbox" checked={selected.includes(p)} onChange={()=>setSelected(old=>old.includes(p)?old.filter(v=>v!==p):[...old,p])}/>{p}</label>)}
+   </fieldset>
+   {selected.map(p=><label key={p} className="dm-field">{p} gamertag<input required maxLength={80} value={tags[p]||''} onChange={e=>setTags(old=>({...old,[p]:e.target.value}))}/></label>)}
+   <label className="dm-field">Private support ticket reference<input required value={ticket} onChange={e=>setTicket(e.target.value)} placeholder="Ticket reference from the private thread"/></label>
+   <label className="dm-field">Reason<textarea required minLength={5} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+   <label className="dm-feature-option"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the private ticket and confirm this change.</label>
+   {error&&<p role="alert" className="dm-error">{error}</p>}
+   <div className="dm-actions dm-modal-actions"><button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Cancel</button><button type="submit" className="primary-button" disabled={busy||!confirmed}>{busy?'Saving…':'Save identity change'}</button></div>
+  </form>
+ </div>
+}
+
 export default function DriverManagement({initialTab='drivers'}){
   const {id}=useCloud()
   const [tab,setTab]=useState(initialTab),[filters,setFilters]=useState(emptyFilters),[page,setPage]=useState(1)
@@ -159,6 +199,8 @@ export default function DriverManagement({initialTab='drivers'}){
         {!manage&&<p className="dm-muted">{d.user_id===id?'You cannot moderate your own account.':canRestrict?'Restrictions are unavailable for this driver (equal or higher authority, or authority could not be confirmed).':'Only Pitwall Founder and Pitwall Admin can manage restrictions.'}</p>}
         {active.length===0?<p className="dm-empty">No active restrictions.</p>:active.map(r=><article className="dm-history-card" key={r.id}><div className="dm-history-head"><strong>{restrictionLabels[r.feature]}</strong><Pill colour="red">Active</Pill></div><p>{r.reason}</p><p>Issued {dateTime(r.issued_at)} · {r.issued_by_role} · Expires {restrictionExpiry(r.expires_at)}</p>{manage&&<div className="dm-actions"><button type="button" className="secondary-button" disabled={loading} onClick={()=>setModal({mode:'lift',restriction:r})}>Remove restriction</button></div>}</article>)}
         <p className="dm-callout">Discord roles and punishments are managed separately. Restrictions expire automatically. Existing evidence and personal bests are preserved.</p></section>
+        <section className="panel dm-panel"><div className="dm-panel-heading"><div><h2>Driver identity</h2><p>Changes require a private support ticket, a reason and Founder or Admin permission.</p></div><button type="button" className="secondary-button" disabled={!manage||loading} onClick={()=>setModal({mode:"identity"})}>Change locked identity</button></div></section>
+        <section className="panel dm-panel"><div className="dm-panel-heading"><h2>Identity change history</h2></div>{!manage?<p className="dm-muted">Founder or Admin access required.</p>:!detail.identityHistory?.length?<p className="dm-empty">No identity changes recorded.</p>:detail.identityHistory.map((item,i)=><article className="dm-history-card" key={i}><strong>{item.action==='staff_change'?'Staff change':'Member confirmation'}</strong><p>{dateTime(item.changed_at)} ? {item.actor}</p>{item.support_ticket&&<p>Private ticket {item.support_ticket}</p>}{item.reason&&<p>{item.reason}</p>}</article>)}</section>
         <section className="panel dm-panel"><div className="dm-panel-heading"><h2>Restriction history</h2></div>{detail.restrictions.filter(r=>!r.active).length===0?<p className="dm-empty">No previous restrictions.</p>:detail.restrictions.filter(r=>!r.active).map(r=><article className="dm-history-card" key={r.id}><div className="dm-history-head"><strong>{restrictionLabels[r.feature]}</strong><Pill>{r.lifted_at?'Removed':'Expired'}</Pill></div><p>{r.reason}</p><p>Issued {dateTime(r.issued_at)} · {r.issued_by_role} · {restrictionExpiry(r.expires_at)}</p>{r.lifted_at&&<p>Removed {dateTime(r.lifted_at)} — {r.lift_reason}</p>}</article>)}</section>
       </>}
     </>):tab==='activity'?<section className="panel dm-panel"><div className="dm-panel-heading"><div><h2>Staff activity log</h2><p>All website restriction actions, including the staff member and reason.</p></div></div>{!activity?<p className="dm-muted">Loading activity…</p>:!activity.rows.length?<p className="dm-empty">No moderation actions have been recorded.</p>:<div className="dm-table-wrap"><table className="dm-table"><thead><tr><th>Date</th><th>Staff</th><th>Action</th><th>Driver</th><th>Reason</th></tr></thead><tbody>{activity.rows.map(a=><tr key={a.id}><td data-label="Date">{dateTime(a.occurred_at)}</td><td data-label="Staff"><strong>{a.actor_name}</strong><small>{a.actor_role}</small></td><td data-label="Action"><strong>{{restriction_added:'Restriction applied',restriction_lifted:'Restriction removed',warning_issued:'Warning issued',warning_overturned:'Warning overturned',picture_report_dismissed:'Picture report dismissed'}[a.action]||a.action}</strong><small>{restrictionLabels[a.feature]||warningCategories[a.feature]||a.feature}</small></td><td data-label="Driver">{a.driver_name}</td><td data-label="Reason" className="dm-reason">{a.reason}</td></tr>)}</tbody></table></div>}{activity&&<Paging page={activity.page} total={activity.total} pageSize={activity.pageSize} onPage={setActivityPage} loading={loading}/>}</section>:
@@ -169,6 +211,7 @@ export default function DriverManagement({initialTab='drivers'}){
       {!visibleDirectory?<p className="dm-muted">Loading drivers…</p>:!visibleDirectory.rows.length?<p className="dm-empty">No drivers match these filters.</p>:<div className="dm-table-wrap"><table className="dm-table" aria-busy={loading}><thead><tr><th>Driver / gamertag</th><th>Platform</th><th>Discord</th><th>Verification</th><th>Account</th><th>Joined</th><th></th></tr></thead><tbody>{visibleDirectory.rows.map(row=><tr key={row.user_id}><td data-label="Driver / gamertag"><DriverLabel driver={row}/></td><td data-label="Platform">{platforms(row).join(' · ')||'—'}</td><td data-label="Discord"><Linked driver={row}/></td><td data-label="Verification"><Verification value={row.verification}/></td><td data-label="Account"><AccountStatus driver={row}/></td><td data-label="Joined">{date(row.created_at)}</td><td><button type="button" className="secondary-button" disabled={loading} onClick={()=>selectDriver(row)}>View driver</button></td></tr>)}</tbody></table></div>}
       {visibleDirectory&&<><p className="dm-muted dm-result-count">{visibleDirectory.matching} matching of {visibleDirectory.total} registered drivers{loading?' · Updating…':''}</p><Paging page={visibleDirectory.page} total={visibleDirectory.matching} pageSize={visibleDirectory.pageSize} onPage={setPage} loading={loading}/></>}</section>
     </>}
-    {modal&&d&&<RestrictionsModal driver={d} mode={modal.mode} restriction={modal.restriction} activeFeatures={active.map(r=>r.feature)} onClose={()=>setModal(null)} onSaved={message=>{setModal(null);setNotice(message);refresh()}}/>}
+    {modal?.mode==='identity'&&d&&<IdentityChangeModal driver={d} onClose={()=>setModal(null)} onSaved={message=>{setModal(null);setNotice(message);refresh()}}/>}
+    {modal&&modal.mode!=='identity'&&d&&<RestrictionsModal driver={d} mode={modal.mode} restriction={modal.restriction} activeFeatures={active.map(r=>r.feature)} onClose={()=>setModal(null)} onSaved={message=>{setModal(null);setNotice(message);refresh()}}/>}
   </div>
 }

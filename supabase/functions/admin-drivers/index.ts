@@ -148,13 +148,31 @@ Deno.serve(async req=>{
       if(detail.error)return reply("Could not load the driver. Try again.",503);
       let canManageTarget=false;
       try{canManageTarget=await targetCanBeManaged(b.userId)}catch{/* Read-only detail on an unavailable target check. */}
-      return reply("OK",200,{result:detail.data,role,canRestrict:rank>=2,canManageTarget});
+      let identityHistory=[];
+      if(rank>=2&&canManageTarget){
+        const history=await db.rpc("exo_admin_identity_history",{p_user:b.userId});
+        if(history.error)return reply("Could not load identity audit. Try again.",503);
+        identityHistory=history.data||[];
+      }
+      return reply("OK",200,{result:{...detail.data,identityHistory},role,canRestrict:rank>=2,canManageTarget});
     }
     // Authorisation is checked again here; the UI is not the security boundary.
     if(rank<2)return reply("Only Founder or Admin can manage restrictions.",403);
     if(!await targetCanBeManaged(b.userId))return reply("You cannot manage your own account or someone of equal or higher authority.",403);
     const reason=clean(b.reason,500);
     if(!reason||typeof b.reason!=="string"||b.reason.trim().length>500)return reply("Enter a reason of 1 to 500 characters.",400);
+    if(b.action==="change_identity"){
+      if(b.confirmed!==true)return reply("Confirm the identity change.",400);
+      if(!uuid(b.ticket)||typeof b.name!=="string"||b.name.length>40
+        ||!Array.isArray(b.platforms)||b.platforms.length>3
+        ||!b.platforms.every((p:any)=>["PS5","Xbox","PC"].includes(p))
+        ||!b.gamertags||typeof b.gamertags!=="object"||Array.isArray(b.gamertags))
+        return reply("Enter a valid private ticket and identity.",400);
+      return await result("exo_staff_change_identity",{
+        p_user:b.userId,p_actor:actorId,p_role:role,p_ticket:b.ticket,p_reason:reason,
+        p_name:b.name,p_platforms:b.platforms,p_gamertags:b.gamertags
+      });
+    }
     if(b.action==="issue_warning"){
       if(b.confirmed!==true)return reply("Confirm that the violation has been reviewed.",400);
       if(!["lap_integrity","community_conduct","reporting_abuse"].includes(b.category))return reply("Select an available warning category.",400);

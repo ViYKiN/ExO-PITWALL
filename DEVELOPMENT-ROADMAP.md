@@ -43,7 +43,9 @@ Approved by Sean on 29 December 2026.
 - Hide unnecessary manual race statistics from the console-focused experience without deleting existing data.
 - Sean will supply genuine benchmark lap times separately.
 
-### Phase 4 — Driver Identity and Community
+### Phase 4 — Driver Identity and Community (complete)
+
+Approved by Sean on 29 December 2026. Server-side identity locking, private support tickets, authorised Admin Panel changes and audit history were verified locally.
 - Require a genuine first initial and surname, for example S.Phillips.
 - Do not collect the full first name unnecessarily.
 - Require gamertags for selected gaming platforms.

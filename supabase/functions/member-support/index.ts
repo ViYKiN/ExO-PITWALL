@@ -50,13 +50,15 @@ Deno.serve(async req=>{
    }
    return reply(200,{ok:true,sent,retry});
   }
-  if(body?.action!=="suspension-ticket")return reply(400,{message:"Invalid request."});
+  if(body?.action!=="suspension-ticket"&&body?.action!=="identity-support")return reply(400,{message:"Invalid request."});
   const bearer=req.headers.get("Authorization");
   if(!bearer?.startsWith("Bearer "))return reply(401,{message:"Sign in again."});
   const auth=await db.auth.getUser(bearer.slice(7));const user=auth.data.user;
   if(auth.error||!user||user.is_anonymous)return reply(401,{message:"Sign in again."});
-  const suspended=await db.rpc("driver_is_restricted",{p_user_id:user.id,p_feature:"full"});
-  if(suspended.error||suspended.data!==true)return reply(403,{message:"This support option is for suspended accounts."});
+  if(body.action==="suspension-ticket"){
+   const suspended=await db.rpc("driver_is_restricted",{p_user_id:user.id,p_feature:"full"});
+   if(suspended.error||suspended.data!==true)return reply(403,{message:"This support option is for suspended accounts."});
+  }
   const parent=await channel("account-support");
    const botId=env("DISCORD_CLIENT_ID");if(!snow(botId))throw Error("Bot configuration missing");
   const supportUrl="https://discord.com/channels/"+guild+"/"+parent;
@@ -69,12 +71,13 @@ Deno.serve(async req=>{
   let member;
   try{member=await discord("/guilds/"+guild+"/members/"+discordId)}catch(e){if(e instanceof DiscordError&&e.status===404)return reply(200,{manual:true,supportUrl,inviteUrl,message:"Join ExO PITWALL in Discord first, then return here and create your ticket."});throw e}
   if(member?.pending===true||member?.user?.id!==discordId||member?.user?.bot)return reply(200,{manual:true,supportUrl,inviteUrl,message:"Complete the Discord joining rules, then return here to create your ticket."});
-  const claim=await db.rpc("claim_suspension_support",{p_user:user.id});
+  const identity=body.action==="identity-support";
+  const claim=await db.rpc(identity?"claim_identity_support":"claim_suspension_support",{p_user:user.id});
   if(claim.error)throw claim.error;
   const ticket=claim.data?.[0];
   if(!ticket)return reply(409,{message:"Your ticket is being prepared. Wait a moment and try again."});
   async function save(values:Record<string,unknown>){
-   const saved=await db.from("suspension_support_tickets").update(values).eq("restriction_id",ticket.restriction_id).eq("lease_until",ticket.lease_until).select("restriction_id").maybeSingle();
+   const saved=await db.from(identity?"identity_support_tickets":"suspension_support_tickets").update(values).eq(identity?"user_id":"restriction_id",identity?user.id:ticket.restriction_id).eq("lease_until",ticket.lease_until).select(identity?"user_id":"restriction_id").maybeSingle();
    if(saved.error||!saved.data)throw Error("Ticket state could not be saved");
   }
   try{
@@ -102,9 +105,9 @@ Deno.serve(async req=>{
     await save({thread_id:threadId,ready:false});
    }
    await discord("/channels/"+threadId+"/thread-members/"+discordId,"PUT");
-   await discord("/channels/"+threadId+"/messages","POST",{content:"**Account suspension support**\n\nThis is your private support ticket. Ask a Pitwall Admin or Founder about your suspension or explain why you believe the decision should be reviewed. Please do not share passwords or sign-in details.",allowed_mentions:{parse:[]},nonce:String(ticket.reference).replace(/-/g,"").slice(0,24),enforce_nonce:true});
+   await discord("/channels/"+threadId+"/messages","POST",{content:identity?"**Driver identity change request**\nTicket reference: "+ticket.reference+"\n\nThis is your private account support ticket. Tell a Pitwall Admin or Founder which driver identity needs correction. Do not share passwords or sign-in details.": "**Account suspension support**\n\nThis is your private support ticket. Ask a Pitwall Admin or Founder about your suspension or explain why you believe the decision should be reviewed. Please do not share passwords or sign-in details.",allowed_mentions:{parse:[]},nonce:String(ticket.reference).replace(/-/g,"").slice(0,24),enforce_nonce:true});
    await save({ready:true});
-   return reply(200,{url:"https://discord.com/channels/"+guild+"/"+threadId});
-  }finally{await db.from("suspension_support_tickets").update({lease_until:null}).eq("restriction_id",ticket.restriction_id).eq("lease_until",ticket.lease_until)}
+   return reply(200,{url:"https://discord.com/channels/"+guild+"/"+threadId,reference:identity?ticket.reference:undefined});
+  }finally{await db.from(identity?"identity_support_tickets":"suspension_support_tickets").update({lease_until:null}).eq(identity?"user_id":"restriction_id",identity?user.id:ticket.restriction_id).eq("lease_until",ticket.lease_until)}
  }catch{return reply(503,{message:"Could not contact Discord or complete the request. Please try again."})}
 });

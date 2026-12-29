@@ -30,6 +30,7 @@ import {
 import { games, getCars, getTracks } from './simData'
 import './App.css'
 import OpenSourceNotice from './OpenSourceNotice'
+import CommunityWelcome from './CommunityWelcome'
 
 const sections = [
   { icon: '⏱', name: 'Personal Bests', label: 'Driver Records', description: 'Personal bests and driver journal' },
@@ -547,6 +548,7 @@ const nextRecords = [
 
   return (
     <div className="app">
+      <CommunityWelcome/>
       <aside className="sidebar">
         <div className="logo">
           ExO<span>PITWALL</span>
