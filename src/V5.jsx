@@ -38,30 +38,149 @@ const Lap=({value,onChange,label='Fastest lap'})=>{
 }
 const Panel=({title,children})=><section className="panel v5-panel"><h2>{title}</h2>{children}</section>
 const download=(name,data)=>{const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-const key=personalBestKey
-export function PBBackup({records,persist}){return <Panel title="Personal Best Backup"><Btn onClick={()=>download('ExOPITWALL-PBs.json',records)}>Export backup</Btn><label className="v5-field">Import backup<input type="file" accept=".json" onChange={async e=>{try{const a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)||!a.every(r=>['game','carClass','car','track','conditions','lap'].every(k=>typeof r[k]==='string')&&parse(r.lap)>0&&parse(r.lap)===r.milliseconds))throw Error();const m=new Map();for(const r of [...records,...a]){const k=key(r);if(!m.has(k)||m.get(k).milliseconds>r.milliseconds)m.set(k,{...r,id:r.id||uid()})}persist([...m.values()])}catch{alert('Invalid backup')}e.target.value=''}}/></label></Panel>}
+export function PBBackup({records,persist}) {
+  const [notice, setNotice] = useState(null)
+  const input = useRef(null)
+  const latest = useRef(records)
+  latest.current = records
+
+  async function upload(event) {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      const data = JSON.parse(await file.text())
+      if (!Array.isArray(data) || !data.every(r =>
+        ['game','carClass','car','track','conditions','lap'].every(k => typeof r[k] === 'string')
+        && parse(r.lap) > 0 && parse(r.lap) === r.milliseconds
+      )) throw Error()
+      const merged = new Map()
+      for (const r of [...latest.current, ...data]) {
+        const key = personalBestKey(r)
+        if (!merged.has(key) || merged.get(key).milliseconds > r.milliseconds) {
+          merged.set(key, {...r, id:r.id || uid()})
+        }
+      }
+      if (!confirm('Merge this backup with your personal bests? Only the fastest lap for each simulator, class, circuit and condition will be kept.')) return
+      const ok = persist([...merged.values()])
+      setNotice(ok ? {text:'Backup merged. Check sync status for online saves.'} : {error:true,text:'Upload blocked. Check your save status.'})
+    } catch {
+      setNotice({error:true,text:'Choose a valid personal best JSON backup. Use Backup & Restore in your account for full backups.'})
+    }
+  }
+
+  return <details className="panel record-backup">
+    <summary>Personal Best Backup</summary>
+    <div className="backup-options">
+      <div>
+        <p>Download your personal bests as a JSON file. For journal and hardware records too, use Backup &amp; Restore in your account.</p>
+        <Btn onClick={() => {
+          download('ExOPITWALL-PBs.json', records)
+          setNotice({text:'Backup download started.'})
+        }}>Create Backup</Btn>
+      </div>
+      <div>
+        <p>Choose a personal best JSON file to merge with your records. The fastest lap for each simulator, class, circuit and condition wins.</p>
+        <button type="button" className="secondary-button" onClick={() => input.current.click()}>Upload Backup</button>
+        <input hidden type="file" ref={input} accept=".json" onChange={upload}/>
+      </div>
+    </div>
+    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+  </details>
+}
 const initial={game:ACC,carClass:'GT3',car:getCars(ACC,'GT3')[0],track:getTracks(ACC)[0],conditions:'Dry',session:'Practice',date:new Date().toISOString().slice(0,10),duration:'30',laps:'',lap:'',ambient:'',trackTemp:'',start:'',finish:'',notes:'',adjustments:'',improve:''}
-const journalInitial=()=>({...initial,setupType:'Not recorded',date:new Date().toLocaleDateString('en-CA')})
+const journalInitial=()=>({...initial,duration:'',setupType:'Not recorded',date:new Date().toLocaleDateString('en-CA')})
 function Selection({f,u,original}){return <div className="v5-grid"><Field label="Simulator" value={f.game} options={simulatorOptions(original?.game,true)} onChange={g=>{if(validSimulatorEdit(g,original?.game))u({game:g,carClass:games[g].classes[0],car:getCars(g,games[g].classes[0])[0]||'',track:getTracks(g)[0]||''})}}/><Field label="Class" value={f.carClass} options={games[f.game].classes} onChange={c=>u({carClass:c,car:getCars(f.game,c)[0]||''})}/><Field label="Car" value={f.car} options={getCars(f.game,f.carClass)} onChange={car=>u({car})}/><Field label="Circuit" value={f.track} options={getTracks(f.game)} onChange={track=>u({track})}/></div>}
-function SessionCard({r,edit,remove}){const [open,O]=useState(false);return <article className="v5-item journal-card"><div className="journal-heading"><div><small>{r.game} · {r.session} · {String(r.date||'').split('-').reverse().join('.')}</small><h3>{r.track}</h3><p>{r.car} · {r.carClass}</p></div><strong className="journal-lap">{r.lap}</strong></div><div className="journal-meta">{[['Duration',r.duration+' min'],['Laps',r.laps],['Conditions',r.conditions],...(r.session==='Race'?[['Starting position',r.start||'—'],['Finishing position',r.finish||'—']]:[])].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>{open&&<div className="v5-inset journal-notes">{[['Air temperature',r.ambient? r.ambient+' °C':'' ],['Track temperature',r.trackTemp?r.trackTemp+' °C':''],['Session rating',r.rating?'★'.repeat(r.rating):''],['Driver Notes',r.notes],['Setup Adjustments',r.adjustments],['Areas to Improve',r.improve]].map(([k,v])=><div key={k}><h4>{k}</h4><p>{v||'—'}</p></div>)}</div>}<div className="journal-actions"><Btn aria-expanded={open} onClick={()=>O(!open)}>{open?'Hide Session':'View Session'}</Btn><button type="button" className="journal-edit" onClick={edit}>Edit</button><button type="button" className="journal-delete" onClick={remove}>Delete</button></div></article>}
+function SessionCard({r,edit,remove}) {
+  const details = [
+    ['Simulator', r.game], ['Car', r.car], ['Class', r.carClass],
+    ['Duration', r.duration && r.duration+' min'], ['Laps', r.laps],
+    ['Setup type', r.setupType], ['Air temperature', r.ambient && r.ambient+' °C'],
+    ['Track temperature', r.trackTemp && r.trackTemp+' °C'],
+    ['Session rating', r.rating && r.rating+'/5'],
+    ...(r.session === 'Race' ? [['Starting position',r.start],['Finishing position',r.finish]] : [])
+  ]
+  return <details className="journal-card">
+    <summary>
+      <span><strong>{r.track}</strong><small>{r.date} · {r.session} · {r.conditions}</small></span>
+      <strong className="journal-lap">{r.lap || 'Notes'}</strong>
+    </summary>
+    <div className="journal-meta">
+      {details.filter(([,v]) => v).map(([k,v]) => <div key={k}><small>{k}</small><strong>{v}</strong></div>)}
+    </div>
+    <div className="journal-notes">
+      {[['Session notes',r.notes],['Setup adjustments',r.adjustments],['Next steps',r.improve]].map(([k,v]) =>
+        v ? <div key={k}><h4>{k}</h4><p>{v}</p></div> : null)}
+    </div>
+    <div className="journal-actions">
+      <button type="button" className="journal-edit" onClick={edit}>Edit</button>
+      <button type="button" className="journal-delete" onClick={remove}>Delete</button>
+    </div>
+  </details>
+}
 function CircuitSearch({value,onChange}){const [open,O]=useState(false);const ref=useRef(null);useEffect(()=>{const close=e=>{if(!ref.current?.contains(e.target))O(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[]);return <div className="v5-field" ref={ref}><span>Search circuits</span><div className="benchmark-picker"><input aria-label="Search circuits" value={value} placeholder="All Circuits" onFocus={()=>O(true)} onClick={()=>O(true)} onChange={e=>{onChange(e.target.value);O(true)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}/><button type="button" className="benchmark-toggle" aria-label="Show all circuits" aria-expanded={open} onClick={()=>O(!open)}>▾</button>{open&&<div className="search-dropdown"><button type="button" onClick={()=>{onChange('');O(false)}}>All Circuits</button>{[...accTracks].sort((a,b)=>a.localeCompare(b)).filter(t=>t.toLowerCase().includes(value.toLowerCase())||accTracks.includes(value)).map(t=><button type="button" key={t} onClick={()=>{onChange(t);O(false)}}>{t}</button>)}</div>}</div></div>}
-export function Journal({records,persist}){const [rows,save]=useCloudRecords('exo-journal-v1');const [f,S]=useState(journalInitial);const [edit,E]=useState(null);const [notice,N]=useState(null);const u=x=>S(o=>({...o,...x}));
+export function Journal({records,persist}){const [rows,save]=useCloudRecords('exo-journal-v1');const [f,S]=useState(journalInitial);const [edit,E]=useState(null);const [notice,N]=useState(null);const u=x=>{N(null);S(o=>({...o,...x}))};
+ useEffect(() => {
+   if (!notice || notice.error) return
+   const timer = setTimeout(() => N(null), 5000)
+   return () => clearTimeout(timer)
+ }, [notice])
+ const editor = useRef(null)
+ const reset = () => { E(null); S(journalInitial()); editor.current.open = false }
+ const remove = id => {
+   if (!confirm('Delete session? Saved personal bests are kept.')) return
+   if (!save(rows.filter(x=>x.id!==id))) {
+     N({error:true,text:'Could not delete session. Check sync status.'})
+     return
+   }
+   if (edit === id) reset()
+   N({text:'Session deleted. Personal bests kept.'})
+ }
  const saveSession=()=>{
-   const error=journalError(f);if(error){N({error:true,text:error});return}
+   const entry = f.lap === ':.' ? {...f,lap:''} : f
+   const error=journalError(entry);if(error){N({error:true,text:error});return}
    if(containsPromotion(f)){N({error:true,text:PROMOTION_MESSAGE});return}
    const original=rows.find(x=>x.id===edit);
    if(!validSimulatorEdit(f.game,original?.game)){N({error:true,text:'This simulator is coming soon.'});return}
-   const r={...f,id:edit||uid(),milliseconds:parseLap(f.lap),createdAt:original?.createdAt??Date.now()};
+   const r={...entry,id:edit||uid(),milliseconds:parseLap(f.lap),createdAt:original?.createdAt??Date.now()};
    const result=saveJournalAndPB({rows,records,session:r,makeId:uid,save,persist});
    if(result==='invalid'){N({error:true,text:'Invalid journal entry. Check the session details.'});return}
    if(result==='journal-blocked'){N({error:true,text:'Journal save blocked. Check your account sync status and retry.'});return}
    if(result==='pb-blocked'){
      E(r.id);S(r);N({error:true,text:'Journal entry saved, but the personal best could not be saved. Check sync status, then save changes to retry.'});return
    }
-   N({error:false,text:result==='new'?'Journal entry saved · New personal best: '+r.lap:result==='mixed'?'Journal entry saved · Mixed conditions are not eligible for automatic personal bests.':'Journal entry saved.'});
-   E(null);S(journalInitial());
+   N({error:false,text:result==='new'?'Journal entry saved · New personal best: '+r.lap:result==='mixed'?'Journal entry saved · Mixed conditions are not eligible for automatic personal bests.':result==='untimed'?'Journal notes saved.':'Journal entry saved. Personal best unchanged.'});
+   reset();
+   editor.current.scrollIntoView({block:"start"})
  };
- return <><Stats items={[["Total sessions",rows.length],["Laps completed",rows.reduce((a,r)=>a+positiveNumber(r.laps),0)],["Total Driving Time",drivingTime(rows)]]}/><Panel title={edit?"Edit Journal Entry":"New Journal Entry"}><Tabs items={["Practice","Qualifying","Race"]} value={f.session} onChange={session=>u({session})}/><h3>Session Information</h3><Selection f={f} u={u} original={rows.find(x=>x.id===edit)}/><h3>Track Conditions</h3><Tabs items={["Dry","Damp","Mixed","Wet"]} value={f.conditions} onChange={conditions=>u({conditions})}/><div className="v5-grid">{[['date','Date',null,'date'],['duration','Duration (minutes)',null,'number'],['laps','Laps completed',null,'number'],['ambient','Air temperature'],['trackTemp','Track temperature'],...(f.session==='Race'?[['start','Starting position'],['finish','Finishing position']]:[])].map(([k,l,o,t])=><Field key={k} label={l} value={f[k]} options={o} type={t} onChange={v=>u({[k]:v})}/>)}</div><h3>Session Performance</h3><Lap value={f.lap} onChange={lap=>u({lap})}/><Field label="Setup type" value={f.setupType||"Not recorded"} options={["Not recorded","Race","Qualifying","Default","Custom"]} onChange={setupType=>u({setupType})}/><p className="benchmark-note">Faster eligible laps automatically create a personal best for this simulator, class, circuit and conditions. Mixed sessions remain journal-only. Saved personal bests are independent records; edit or delete them from Personal Bests if a journal correction is needed.</p><h3>Driver Notes</h3>{[['adjustments','Setup adjustments'],['notes','Session notes'],['improve','What to improve']].map(([k,l])=><label className="v5-field" key={k}>{l}<textarea value={f[k]} onChange={e=>u({[k]:e.target.value})}/></label>)}<p>Session rating (optional)</p><div className="v5-tabs">{[1,2,3,4,5].map(n=><button key={n} type="button" className={n<=(f.rating||0)?"active":""} onClick={()=>u({rating:n===f.rating?0:n})}>★</button>)}</div><Btn style={{width:"100%"}} onClick={saveSession}>{edit?'Save changes':'Save journal entry'}</Btn>{notice&&<div className="v5-inset" role={notice.error?'alert':'status'}><p>{notice.text}</p></div>}</Panel><Panel title="Session History">{!rows.length&&<p>No sessions recorded yet.</p>}{[...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.createdAt-a.createdAt).map(r=><SessionCard key={r.id} r={r} edit={()=>{S({...journalInitial(),...r});E(r.id);N(null);window.scrollTo({top:0,behavior:'smooth'})}} remove={()=>{if(confirm('Delete session? Saved personal bests are kept.')){if(!save(rows.filter(x=>x.id!==r.id)))N({error:true,text:'Could not delete session. Check sync status.'});else if(edit===r.id){E(null);S(journalInitial());N(null)}}}}/>)}</Panel></>}
+ return <>
+ <Stats items={[["Total sessions",rows.length],["Laps completed",rows.reduce((a,r)=>a+positiveNumber(r.laps),0)],["Total Driving Time",drivingTime(rows)]]}/>
+ <p>Use the journal when you want to review a session. You can save notes without a lap time, or record a lap without writing notes.</p>
+ <details className="panel v5-panel journal-editor" ref={editor}>
+   <summary>{edit ? 'Edit journal entry' : '+ Add journal entry'}</summary>
+   <Tabs items={["Practice","Qualifying","Race"]} value={f.session} onChange={session=>u({session})}/><h3>Session Information</h3><Selection f={f} u={u} original={rows.find(x=>x.id===edit)}/><h3>Track Conditions</h3><Tabs items={["Dry","Damp","Mixed","Wet"]} value={f.conditions} onChange={conditions=>u({conditions})}/><div className="v5-grid">{[['date','Date',null,'date'],['duration','Duration in minutes (optional)',null,'number'],['laps','Laps completed (optional)',null,'number'],['ambient','Air temperature'],['trackTemp','Track temperature'],...(f.session==='Race'?[['start','Starting position'],['finish','Finishing position']]:[])].map(([k,l,o,t])=><Field key={k} label={l} value={f[k]} options={o} type={t} onChange={v=>u({[k]:v})}/>)}</div><h3>Session Performance</h3><Lap label="Fastest lap (optional)" value={f.lap} onChange={lap=>u({lap})}/><Field label="Setup type" value={f.setupType||"Not recorded"} options={["Not recorded","Race","Qualifying","Default","Custom"]} onChange={setupType=>u({setupType})}/><p className="benchmark-note">A faster eligible lap updates your personal best for this simulator, class, circuit and conditions. Session notes are copied to that lap record. Mixed sessions remain journal-only. Saved personal bests are independent records; edit or delete them from Personal Bests if a journal correction is needed.</p><h3>Driver Notes</h3>{[['adjustments','Setup adjustments'],['notes','What went well or proved difficult?'],['improve','What will you practise next?']].map(([k,l])=><label className="v5-field" key={k}>{l}<textarea value={f[k] ?? ''} onChange={e=>u({[k]:e.target.value})}/></label>)}<p>Session rating (optional)</p><div className="v5-tabs">{[1,2,3,4,5].map(n=><button key={n} type="button" className={n<=(f.rating||0)?"active":""} onClick={()=>u({rating:n===f.rating?0:n})}>★</button>)}</div>
+   <div className="journal-actions">
+     <Btn onClick={saveSession}>{edit ? 'Save changes' : 'Save journal entry'}</Btn>
+     <button type="button" className="secondary-button" onClick={() => {reset();N(null)}}>Cancel</button>
+   </div>
+ </details>
+ {notice && <div className={'toast-notification '+(notice.error?'toast-error':'toast-success')} role={notice.error?'alert':'status'}>
+   <p>{notice.text}</p><button type="button" aria-label="Dismiss" onClick={()=>N(null)}>×</button>
+ </div>}
+ <Panel title="Session History">
+   {!rows.length && <p>No sessions recorded yet.</p>}
+   {[...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.createdAt-a.createdAt).map(r =>
+     <SessionCard key={r.id} r={r} remove={()=>remove(r.id)} edit={()=>{
+       S({...journalInitial(),...r})
+       E(r.id)
+       N(null)
+       editor.current.open = true
+       editor.current.scrollIntoView({block:'start'})
+     }}/>
+   )}
+ </Panel>
+ </>
+}
 const strategyInitial=()=>({...initial,duration:'80',lap:'1:23.500',fuel:'',tank:tankFor(initial.car),reserve:'1',formation:'Short',stops:'2',refuel:'Yes',fuelStanding:'No',tyres:'Yes',window:'No',open:'10',close:'70',category:'Solo Race',drivers:'2',swaps:'1',max:'0'})
 export function Strategy(){
  const [saved,S]=useLocal('exo-strategy-v1',strategyInitial())
@@ -114,7 +233,7 @@ function PerformanceOverview({records,journal}){
  const races=journal.filter(r=>r.session==='Race'),wins=races.filter(r=>racePosition(r.finish)===1).length;
  return <Panel title="Overview"><Stats items={[["Sessions",journal.length],["Laps completed",journal.reduce((a,r)=>a+positiveNumber(r.laps),0)],["Personal Bests",valid.length],["Driving time",drivingTime(journal)]]}/>
  <div className="v5-inset performance-block"><h3>Driver Pace Classification</h3><div className="pace-summary"><span className={'pace-shield rank-'+overall.toLowerCase()}>{overall==='Unrated'?'—':overall[0]}</span><div><strong className={'pace-title rank-'+overall.toLowerCase()}>{overall.toUpperCase()}</strong><p>Provisional overall classification · {rating.count} rated personal {rating.count===1?'best':'bests'}</p><small>Mean lap-to-reference ratio across rated dry ACC race-session personal bests. Qualifying, practice and wet laps are not rated. {!rating.count&&'Awaiting approved benchmark data or eligible race laps.'}</small></div></div></div>
- <div className="v5-inset performance-block"><h3>Circuit Performance</h3><button type="button" className="performance-toggle" aria-expanded={open} onClick={()=>O(!open)}>{open?'Hide':'View'} circuit ratings ({valid.length}) <span>{open?'▴':'▾'}</span></button>{open&&<><div className="v5-grid"><Field label="Simulator" value={game} options={['All simulators',...gamesList]} onChange={v=>{G(v);C('All classes');T('All circuits')}}/><Field label="Class" value={cls} options={['All classes',...classes]} onChange={v=>{C(v);T('All circuits')}}/><Field label="Circuit" value={track} options={['All circuits',...tracks]} onChange={T}/></div><div className="benchmark-scroll performance-scroll"><table className="benchmark-table"><thead><tr><th>Circuit / simulator</th><th>Class / conditions</th><th>Best lap</th><th>Rating</th></tr></thead><tbody>{filtered.map(r=>{const rating=reference(r)?rank(r.milliseconds,reference(r)):'Unrated';return <tr key={r.id}><th>{r.track}<small>{r.game}</small></th><td>{r.carClass} · {r.conditions}</td><td className="rank-alien">{r.lap}</td><td className={'rank-'+rating.toLowerCase()}>{rating}</td></tr>})}</tbody></table>{!filtered.length&&<p>No matching personal bests.</p>}</div></>}</div>
+ <div className="v5-inset performance-block"><h3>Circuit Performance</h3><button type="button" className="performance-toggle" aria-expanded={open} onClick={()=>O(!open)}>{open?'Hide':'View'} circuit ratings ({valid.length}) <span>{open?'▴':'▾'}</span></button>{open&&<><div className="v5-grid"><Field label="Simulator" value={game} options={['All simulators',...gamesList]} onChange={v=>{G(v);C('All classes');T('All circuits')}}/><Field label="Class" value={cls} options={['All classes',...classes]} onChange={v=>{C(v);T('All circuits')}}/><Field label="Circuit" value={track} options={['All circuits',...tracks]} onChange={T}/></div><div className="benchmark-scroll performance-scroll"><table className="benchmark-table"><thead><tr><th>Circuit / simulator</th><th>Class / conditions</th><th>Best lap</th><th>Rating</th></tr></thead><tbody>{filtered.map(r=>{const rating=reference(r)?rank(r.milliseconds,reference(r)):'Unrated';return <tr key={r.id}><th>{r.track}<small>{r.game}</small></th><td data-label="Class / conditions">{r.carClass} · {r.conditions}</td><td data-label="Best lap" className="rank-alien">{r.lap}</td><td data-label="Rating" className={'rank-'+rating.toLowerCase()}>{rating}</td></tr>})}</tbody></table>{!filtered.length&&<p>No matching personal bests.</p>}</div></>}</div>
  <div className="v5-inset performance-block"><h3>Race Statistics</h3><Stats items={[["Races",races.length],["Wins",wins],["Podiums",races.filter(r=>racePosition(r.finish)!==null&&racePosition(r.finish)<=3).length]]}/><h3>Driving Activity</h3>{['Practice','Qualifying','Race'].map(type=>{const n=journal.filter(r=>r.session===type).length;return <div className="activity-row" key={type}><span>{type}</span><div><i style={{width:`${journal.length?n/journal.length*100:0}%`}}/></div><strong>{n}</strong></div>})}</div></Panel>
 }
 // Same panels, controls and colours as the rest of V5.
@@ -146,7 +265,7 @@ function PaceHistory({journal}){
  <polyline points={points.map(p=>p.x+','+p.y).join(' ')} stroke="var(--accent)" strokeWidth="2.5" fill="none"/>
  {points.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="var(--accent)"><title>{p.r.date}: {p.r.lap}</title></circle>)}
  </svg>}
- <div className="benchmark-scroll performance-scroll"><table className="benchmark-table"><thead><tr><th>Date</th><th>Car</th><th>Fastest lap</th><th>Gap to best</th></tr></thead><tbody>{[...visible].reverse().map(r=><tr key={r.id}><th scope="row">{r.date.split('-').reverse().join('.')}</th><td>{r.car}</td><td className="rank-alien">{formatLap(r.milliseconds)}</td><td>{r.milliseconds===summary.best?'Best':'+'+((r.milliseconds-summary.best)/1000).toFixed(3)+' s'}</td></tr>)}</tbody></table></div>
+ <div className="benchmark-scroll performance-scroll"><table className="benchmark-table"><thead><tr><th>Date</th><th>Car</th><th>Fastest lap</th><th>Gap to best</th></tr></thead><tbody>{[...visible].reverse().map(r=><tr key={r.id}><th scope="row">{r.date.split('-').reverse().join('.')}</th><td data-label="Car">{r.car}</td><td data-label="Fastest lap" className="rank-alien">{formatLap(r.milliseconds)}</td><td data-label="Gap to best">{r.milliseconds===summary.best?'Best':'+'+((r.milliseconds-summary.best)/1000).toFixed(3)+' s'}</td></tr>)}</tbody></table></div>
  </div></>}
  </Panel>
 }
@@ -160,7 +279,7 @@ function BenchmarkDirectory(){
  const time=t=>benchmarkTime(benchmarks,directoryClass,t);
  const columns=RANKS.map((r,i)=>[r,RANK_LIMITS[i]]).filter(([r])=>classification==='All classifications'||classification===r);
  const tracks=[...accTracks].filter(t=>(accTracks.includes(query)?t===query:t.toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>sort==='Fastest time'?((time(a)||Infinity)-(time(b)||Infinity)||a.localeCompare(b)):a.localeCompare(b));
- return <Panel title="Benchmark Directory"><p>Assetto Corsa Competizione · Dry race pace · Provisional references</p><Tabs items={Object.keys(benchmarks)} value={directoryClass} onChange={DC}/><div className="v5-grid"><CircuitSearch value={query} onChange={Q}/><Field label="Classification" value={classification} options={['All classifications',...RANKS]} onChange={CL}/><Field label="Sort by" value={sort} options={['Circuit name','Fastest time']} onChange={SO}/></div><div className="benchmark-scroll"><table className="benchmark-table"><thead><tr><th>Circuit</th>{columns.map(([r])=><th key={r} className={'rank-'+r.toLowerCase()}>{r}</th>)}</tr></thead><tbody>{tracks.map(t=><tr key={t}><th scope="row">{t}</th>{columns.map(([r,m])=><td key={r} className={time(t)?'rank-'+r.toLowerCase():'benchmark-pending'}>{time(t)?(r==='BRONZE'?'> ':'')+formatLap(Math.floor(time(t)*m/1000)):'Pending'}</td>)}</tr>)}</tbody></table>{!tracks.length&&<p>No matching circuits.</p>}</div><p className="benchmark-note">Independent provisional classifications. Missing references remain pending until approved; no estimated or inherited lap times are substituted.</p></Panel>
+ return <Panel title="Benchmark Directory"><p>Assetto Corsa Competizione · Dry race pace · Provisional references</p><Tabs items={Object.keys(benchmarks)} value={directoryClass} onChange={DC}/><div className="v5-grid"><CircuitSearch value={query} onChange={Q}/><Field label="Classification" value={classification} options={['All classifications',...RANKS]} onChange={CL}/><Field label="Sort by" value={sort} options={['Circuit name','Fastest time']} onChange={SO}/></div><div className="benchmark-scroll"><table className="benchmark-table"><thead><tr><th>Circuit</th>{columns.map(([r])=><th key={r} className={'rank-'+r.toLowerCase()}>{r}</th>)}</tr></thead><tbody>{tracks.map(t=><tr key={t}><th scope="row">{t}</th>{columns.map(([r,m])=><td data-label={r} key={r} className={time(t)?'rank-'+r.toLowerCase():'benchmark-pending'}>{time(t)?(r==='BRONZE'?'> ':'')+formatLap(Math.floor(time(t)*m/1000)):'Pending'}</td>)}</tr>)}</tbody></table>{!tracks.length&&<p>No matching circuits.</p>}</div><p className="benchmark-note">Independent provisional classifications. Missing references remain pending until approved; no estimated or inherited lap times are substituted.</p></Panel>
 }
 export function Performance({records}){
  const [tab,T]=useState('Overview');
@@ -171,6 +290,6 @@ export function Performance({records}){
 }
 
 const brands=['Fanatec','MOZA Racing','Simagic','Simucube','Logitech','Thrustmaster','Asetek SimSports','VRS','Cube Controls','Cammus','PXN','Conspit','Leo Bodnar','AccuForce','Other'];const fan='SEN FF FUL FFS NDP NFR NIN INT FEI FOR SPR DPR BLI SHO MPS AP BRF'.split(' ')
-export function Hardware(){const [rows,save]=useCloudRecords('exo-hardware-v1');const [f,S]=useState({name:'',brand:'Fanatec',model:'ClubSport DD+',game:ACC,platform:'PS5',pedals:'',rim:'',settings:{},notes:''});const [extra,X]=useState('');const u=x=>S({...f,...x});const original=rows.find(r=>r.id===f.id);return <><Panel title="Hardware Garage"><div className="v5-grid">{[['name','Profile name'],['brand','Manufacturer',brands],['model','Wheelbase model'],['game','Simulator',simulatorOptions(original?.game,true)],['platform','Platform',platformOptions(original?.platform)],['rim','Steering wheel'],['pedals','Pedals']].map(([k,l,o])=><Field key={k} label={l} value={f[k]} options={o} onChange={v=>u({[k]:v})}/>)}</div><p>Manual settings record. Manufacturer-specific options are not yet verified; leave unsupported values blank.</p>{[...new Set([...(f.brand==='Fanatec'?fan:[]),'In-game FFB','Brake force',...Object.keys(f.settings)])].map(k=><Field key={k} label={k} value={f.settings[k]||''} onChange={v=>u({settings:{...f.settings,[k]:v}})}/>)}<Field label="Custom setting" value={extra} onChange={X}/><Btn onClick={()=>{if(extra.trim())u({settings:{...f.settings,[extra.trim()]:''}});X('')}}>Add setting</Btn><Field label="Notes" value={f.notes} onChange={v=>u({notes:v})}/><Btn onClick={()=>{if(!validSimulatorEdit(f.game,original?.game)||!validPlatformEdit(f.platform,original?.platform)){notify('This simulator or platform is coming soon.','error');return}if(f.name.trim())save([...rows.filter(r=>r.id!==f.id),{...f,id:f.id||uid()}])}}>Save profile</Btn></Panel><Panel title="Saved profiles">{rows.map(r=><article className="v5-item" key={r.id}>{r.name} · {r.brand} {r.model} <Btn onClick={()=>S(r)}>Edit</Btn> <Btn onClick={()=>confirm('Delete profile?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}<Btn onClick={()=>download('hardware.json',rows)}>Export backup</Btn></Panel></>}
+export function Hardware(){const [rows,save]=useCloudRecords('exo-hardware-v1');const [f,S]=useState({name:'',brand:'Fanatec',model:'ClubSport DD+',game:ACC,platform:'PS5',pedals:'',rim:'',settings:{},notes:''});const [extra,X]=useState('');const u=x=>S({...f,...x});const original=rows.find(r=>r.id===f.id);return <><Panel title="Hardware Garage"><div className="v5-grid">{[['name','Profile name'],['brand','Manufacturer',brands],['model','Wheelbase model'],['game','Simulator',simulatorOptions(original?.game,true)],['platform','Platform',platformOptions(original?.platform)],['rim','Steering wheel'],['pedals','Pedals']].map(([k,l,o])=><Field key={k} label={l} value={f[k]} options={o} onChange={v=>u({[k]:v})}/>)}</div><p>Manual settings record. Manufacturer-specific options are not yet verified; leave unsupported values blank.</p>{[...new Set([...(f.brand==='Fanatec'?fan:[]),'In-game FFB','Brake force',...Object.keys(f.settings)])].map(k=><Field key={k} label={k} value={f.settings[k]||''} onChange={v=>u({settings:{...f.settings,[k]:v}})}/>)}<Field label="Custom setting" value={extra} onChange={X}/><Btn onClick={()=>{if(extra.trim())u({settings:{...f.settings,[extra.trim()]:''}});X('')}}>Add setting</Btn><Field label="Notes" value={f.notes} onChange={v=>u({notes:v})}/><Btn onClick={()=>{if(!validSimulatorEdit(f.game,original?.game)||!validPlatformEdit(f.platform,original?.platform)){notify('This simulator or platform is coming soon.','error');return}if(f.name.trim())save([...rows.filter(r=>r.id!==f.id),{...f,id:f.id||uid()}])}}>Save profile</Btn></Panel><Panel title="Saved profiles">{rows.map(r=><article className="v5-item" key={r.id}>{r.name} · {r.brand} {r.model} <Btn onClick={()=>S(r)}>Edit</Btn> <Btn onClick={()=>confirm('Delete profile?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}<Btn onClick={()=>download('hardware.json',rows)}>Create Backup</Btn><p>Download your hardware profiles as a JSON file.</p></Panel></>}
 export function Team(){const [rows,save]=useLocal('exo-teams-v1');const [name,N]=useState('');const [tag,T]=useState('');return <Panel title="Team Hub — local draft"><p>Online teams, invitations and permissions require the shared database. These drafts are private to this browser.</p><Field label="Team name" value={name} onChange={N}/><Field label="Abbreviation" value={tag} onChange={T}/><Btn onClick={()=>{if(hasPromotion(name)||hasPromotion(tag)){alert(PROMOTION_MESSAGE);return}if(name.trim()&&tag.trim())save([...rows,{id:uid(),name,tag}])}}>Create local team draft</Btn>{rows.map(r=><article className="v5-item" key={r.id}>{hasPromotion(r.name)||hasPromotion(r.tag)?'Draft contains prohibited text':r.name+' ('+r.tag+')'} <Btn onClick={()=>confirm('Delete draft?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}</Panel>}
 export function Feedback(){const [category,C]=useState('Bug Report'),[name,N]=useState(''),[message,M]=useState(''),[status,S]=useState('');return <Panel title="Send Feedback"><Field label="Category" value={category} options={['Bug Report','Feature Request','Setup Conversion Error','General Feedback','Other']} onChange={C}/><Field label="Username (optional)" value={name} onChange={N}/><textarea maxLength={1500} value={message} onChange={e=>M(e.target.value)}/><Btn disabled={!message.trim()} onClick={async()=>{if(hasPromotion(name)||hasPromotion(message)){S(PROMOTION_MESSAGE);return}try{const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,name,message})});if(!r.ok)throw Error();S('Feedback sent');M('')}catch{S('Feedback unavailable. Server configuration required.')}}}>Submit</Btn><p>{status}</p></Panel>}

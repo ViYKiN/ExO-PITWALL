@@ -32,12 +32,11 @@ import './App.css'
 import OpenSourceNotice from './OpenSourceNotice'
 
 const sections = [
-  { icon: '⏱', name: 'Personal Bests', description: 'Record and track your fastest laps' },
+  { icon: '⏱', name: 'Personal Bests', label: 'Driver Records', description: 'Personal bests and driver journal' },
   { icon: '🏆', name: 'Leaderboards', description: 'Compare your pace with the Pitwall community' },
   { icon: '👤', name: 'Drivers', description: 'Explore member-only driver profiles' },
   { icon: '⛽', name: 'Race Strategy', description: 'Calculate fuel, tyres and pit stops' },
   { icon: '🔧', name: 'Setup Garage', description: 'Import, store and compare setups' },
-  { icon: '📖', name: 'Driver Journal', description: 'Log your sessions and feedback' },
   { icon: '📊', name: 'Performance', description: 'Track your driving improvements' },
   { icon: '⚙️', name: 'Hardware', description: 'Manage your sim racing equipment' },
   { icon: '👥', name: 'Team Hub', description: 'Connect with your teammates' },
@@ -192,7 +191,7 @@ function App() {
   const [trackDropdownOpen, setTrackDropdownOpen] = useState(false)
   const [carDropdownOpen, setCarDropdownOpen] = useState(false)
   const [inviteToken,setInviteToken]=useState(()=>captureTeamInvite(window.location,window.history,tabStorage()))
-  const [page, setPage] = useState(()=>inviteToken?'Team Hub':readChoice(tabStorage(),'exo-active-page-v1',['Dashboard','Admin Panel','Feedback',MEMBERSHIP_PAGE,...sections.map(s=>s.name)],'Dashboard'))
+  const [page, setPage] = useState(()=>inviteToken?'Team Hub':readChoice(tabStorage(),'exo-active-page-v1',['Dashboard','Driver Journal','Admin Panel','Feedback',MEMBERSHIP_PAGE,...sections.map(s=>s.name)],'Dashboard'))
   const [membershipReturn,setMembershipReturn]=useState(null)
   useEffect(()=>saveChoice(tabStorage(),'exo-active-page-v1',page),[page])
   useEffect(()=>{
@@ -303,9 +302,18 @@ chronologicalRecords.forEach(record => {
       if (!setRecords(nextRecords)) throw new Error("Save blocked")
       return true
     } catch {
-      setError('Unable to save. Your browser storage may be full or unavailable.')
+      setError('Unable to save. Check your sync status and available browser storage.')
       return false
     }
+  }
+
+  const lapForm = useRef(null)
+  function revealLapForm() {
+    setShowForm(true)
+    requestAnimationFrame(() => {
+      lapForm.current?.focus({ preventScroll: true })
+      lapForm.current?.scrollIntoView({ block: 'start' })
+    })
   }
 
   function startNewRecord() {
@@ -313,7 +321,7 @@ chronologicalRecords.forEach(record => {
     setEditingId(null)
     setError('')
     setMessage('')
-    setShowForm(true)
+    revealLapForm()
   }
 
 useEffect(() => {
@@ -480,8 +488,7 @@ const nextRecords = [
     setEditingId(record.id)
     setError('')
     setMessage('')
-    setShowForm(true)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    revealLapForm()
   }
 
   function deleteRecord(id) {
@@ -498,6 +505,9 @@ const nextRecords = [
     }
   }
 
+  // Both saved page names share a single navigation destination.
+  const category = page === 'Driver Journal' ? 'Personal Bests' : page
+  const inRecords = category === 'Personal Bests'
   const moreMenu = useRef(null)
   const categories = [
     { name: 'Dashboard', icon: '▦' },
@@ -514,8 +524,8 @@ const nextRecords = [
   function categoryButton({ name, icon, label = name }) {
     return (
       <button key={name} type="button" aria-label={labelFor(name, label)}
-        aria-current={page === name ? 'page' : undefined}
-        className={page === name ? 'active' : ''}
+        aria-current={category === name ? 'page' : undefined}
+        className={category === name ? 'active' : ''}
         onClick={() => navigate(name)}>
         <span className="category-icon" aria-hidden="true">{icon}</span>
         {label}
@@ -556,12 +566,12 @@ const nextRecords = [
       <nav className="mobile-tabs" aria-label="Main">
         {shortcuts.map(([name, label, path]) => (
           <button type="button" key={name} aria-label={labelFor(name, label)}
-            aria-current={page === name ? 'page' : undefined} onClick={() => navigate(name)}>
+            aria-current={category === name ? 'page' : undefined} onClick={() => navigate(name)}>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>
             {label}
           </button>
         ))}
-        <button type="button" popoverTarget="more-categories" aria-current={!hasShortcut(page) ? 'true' : undefined}>
+        <button type="button" popoverTarget="more-categories" aria-current={!hasShortcut(category) ? 'true' : undefined}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
             {[5, 12, 19].map(x => <circle key={x} cx={x} cy="12" r="2"/>)}
           </svg>
@@ -579,10 +589,21 @@ const nextRecords = [
         <header>
           <div>
             <div className="eyebrow">SIM RACING MANAGEMENT</div>
-            <h1>{page}</h1><p>{page === 'Admin Panel' ? 'Manage ExOPITWALL' : page===MEMBERSHIP_PAGE?'BASIC and PRO membership':page==='Race Strategy'?'ACC console: calculate fuel, tyres and pit stops':sections.find(s=>s.name===page)?.description||"Your racing workspace"}</p>
+            <h1>{inRecords ? 'Driver Records' : page}</h1><p>{page === 'Admin Panel' ? 'Manage ExOPITWALL' : page===MEMBERSHIP_PAGE?'BASIC and PRO membership':page==='Race Strategy'?'ACC console: calculate fuel, tyres and pit stops':sections.find(s=>s.name===category)?.description||"Your racing workspace"}</p>
           </div>
           <Account />
         </header>
+
+        {inRecords && (
+          <div className="v5-tabs record-tabs" role="group" aria-label="Driver Records">
+            {['Personal Bests', 'Driver Journal'].map(tab => (
+              <button type="button" key={tab} aria-pressed={page === tab}
+                className={page === tab ? 'active' : ''} onClick={() => navigate(tab)}>
+                {tab}
+              </button>
+            ))}
+          </div>
+        )}
 
         {page === 'Setup Garage' && <OpenSourceNotice garage />}
 
@@ -623,7 +644,7 @@ const nextRecords = [
                   onClick={() => navigate(section.name)}
                 >
                   <span className="tool-icon">{section.icon}</span>
-                  <h3>{section.name}</h3>
+                  <h3>{section.label || section.name}</h3>
                   <p>{section.description}</p>
                   <span className="open-tool">OPEN →</span>
                 </button>
@@ -631,7 +652,7 @@ const nextRecords = [
             </div>
           </>
         ) : page === 'Personal Bests' ? (
-          <><PBBackup records={records} persist={persistRecords}/>
+          <>
             <section className="welcome">
               <div className="eyebrow">DRIVER PERFORMANCE</div>
               <h2>Personal Bests</h2>
@@ -655,6 +676,7 @@ const nextRecords = [
               ))}
             </div>
 
+            <PBBackup records={records} persist={persistRecords}/>
             {message && (
   <div className="toast-notification toast-success" role="status">
     <div>
@@ -676,7 +698,7 @@ const nextRecords = [
 )}
 
             {showForm && (
-              <section className="panel">
+              <section className="panel lap-entry" ref={lapForm} tabIndex={-1}>
                 <div className="panel-heading">
                   <h2>{editingId ? 'Edit Lap Record' : 'New Lap Record'}</h2>
                   <button

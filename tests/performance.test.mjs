@@ -89,3 +89,27 @@ test('pace grouping never mixes simulator, class, circuit, conditions or session
  assert.equal(controls[3].options.includes('Wet'),true)
  assert.equal(selectPaceGroup(rows,{game:'Other',carClass:'GT4',track:'Missing'}).matches[0].id,'other-sim')
 })
+
+test('untimed journal notes survive full backup and never enter PB or pace calculations',()=>{
+ const note={...base,lap:'',milliseconds:0,duration:'',laps:'',notes:'Review braking points'}
+ let saved
+ const result=saveJournalAndPB({rows:[],records:[base],session:note,
+   makeId:()=>assert.fail('unexpected PB'),save:rows=>{saved=rows;return true},
+   persist:()=>assert.fail('unexpected PB write')})
+ assert.equal(result,'untimed')
+ assert.deepEqual(comparableSessions(saved),[])
+ assert.equal(bestRecords(saved).length,0)
+ const backup={'exopitwall-lap-records-v1':[base],'exo-journal-v1':saved,'exo-hardware-v1':[]}
+ assert.deepEqual(validateBackup(backup),backup)
+ assert.throws(()=>validateBackup({...backup,'exopitwall-lap-records-v1':saved}))
+ assert.throws(()=>validateBackup({...backup,'exo-journal-v1':[{...note,notes:''}]}))
+})
+
+test('optional journal details do not relax time validation or change PB eligibility',()=>{
+ const session={...base,duration:'',laps:'',notes:'Corner exits'}
+ assert.equal(journalPBUpdate([],session,makeId).status,'new')
+ assert.equal(journalPBUpdate([base],session,makeId).status,'unchanged')
+ for(const lap of ['', '1:02.', '0:00.000']) {
+   assert.equal(journalPBUpdate([],{...session,lap},makeId).status,'invalid')
+ }
+})

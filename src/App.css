@@ -1125,3 +1125,174 @@ button:focus-visible {
   #more-categories nav { flex-direction: column; gap: 2px; }
   #more-categories button { min-height: 44px; }
 }
+
+.record-tabs { margin-bottom: 20px; }
+.lap-entry, .journal-editor { scroll-margin-top: 16px; }
+.lap-entry:focus { outline: 2px solid var(--accent); }
+.record-backup, .journal-editor { margin-top: 16px; }
+.record-backup summary, .journal-editor summary, .journal-card summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+  padding: 6px 0;
+}
+.backup-options {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.backup-options > div { display: flex; flex-direction: column; align-items: start; }
+.backup-options button { margin-top: auto; }
+.journal-card { margin-top: 8px; border-radius: 8px; padding: 6px 14px; }
+.journal-card summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.journal-card summary::after { content: '+'; color: var(--accent); font-size: 20px; }
+.journal-card[open] summary::after { content: '−'; }
+.journal-card summary small { display: block; color: #a9b5c5; font-weight: 400; }
+.journal-card .journal-lap { margin-left: auto; font-size: 16px; white-space: nowrap; }
+.journal-card .journal-meta { grid-template-columns: repeat(auto-fit, minmax(min(145px,100%),1fr)); overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .toast-notification { bottom: calc(var(--tabs-height) + 12px); }
+  .journal-card summary { gap: 6px; font-size: 14px; }
+  .journal-card .journal-lap { font-size: 14px; }
+}
+
+/* Keep narrow screens fluid. Wide data tables retain their own scroll regions. */
+@media (max-width: 700px) {
+  .app, .account-dialog, .dm-account-gate, .dm-modal-overlay {
+    overflow-wrap: anywhere;
+  }
+  .main > header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .main > header > :first-child { flex: 1 1 280px; min-width: 0; }
+  .main > header > .account-status {
+    flex: 0 1 auto;
+    max-width: 100%;
+    align-items: flex-start;
+  }
+  .main > header > .account-status > :is(.sync-caption,.sync-error,small) {
+    text-align: left;
+    max-width: 100%;
+  }
+  .main > header .account-trigger.profile {
+    padding: 10px 14px;
+    min-height: 42px;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .main h1 { font-size: clamp(26px, 7.5vw, 34px); }
+  :where(.main, .account-dialog, .dm-modal-overlay, .dm-account-gate)
+    :where(div,section,article,form,fieldset,label,details,summary,button,input,select,textarea) {
+    min-width: 0;
+  }
+  :is(.main,.account-dialog,.dm-modal-overlay,.dm-account-gate) :is(button,input,select,textarea) {
+    max-width: 100%;
+  }
+  :is(.main,.account-dialog,.dm-modal-overlay,.dm-account-gate) button {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .main :is(.panel-heading,.record-actions,.setup-viewer-header,.setup-file-actions,.filters),
+  .account-dialog :is(.account-links,.account-top) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .main .v5-grid { grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+  .main .v5-tabs button { flex: 1 1 auto; min-height: 42px; }
+  .main .record-tabs button { flex: 1 1 0; padding-inline: 6px; }
+  .main .sector-times { grid-template-columns: repeat(auto-fit,minmax(min(100px,100%),1fr)); }
+  .main .stat { padding: 14px; }
+  .main .stat strong { font-size: clamp(24px,7vw,32px); }
+  .main :is(.lb-table-wrap,.dm-table-wrap,.threshold-table-wrap,.benchmark-scroll,.pro-stint-table-wrap) {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+  .account-overlay { padding: 10px; }
+  .account-dialog { max-height: calc(100dvh - 20px); }
+  .main .mp-invite > div:first-child { min-width: min(230px,100%); }
+  .main .team-search .v5-field { min-width: min(180px,100%); }
+  .main .journal-card summary > span { min-width: 0; }
+  .main .journal-lap { flex-shrink: 0; }
+  .main :is(input,select,textarea,button,summary) { scroll-margin-block: 10px; }
+}
+@media (max-width: 480px) {
+  .main > header > .account-status { flex-basis: 100%; }
+  .main .tools, .main .filters { grid-template-columns: minmax(0,1fr); }
+  .main .panel-heading { align-items: flex-start; }
+  .main .panel-heading > button { width: 100%; }
+}
+
+@media (max-width: 700px) {
+  /* Keep the column headings available to assistive technology. */
+  .main :is(.benchmark-table,.pro-stint-table,.dm-table,.threshold-table) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .main :is(.benchmark-table,.pro-stint-table,.dm-table,.threshold-table) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .main :is(.benchmark-table,.pro-stint-table,.dm-table,.threshold-table) tbody { display: block; }
+  .main :is(.benchmark-table,.pro-stint-table,.dm-table,.threshold-table) tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    padding: 10px;
+    border-bottom: 1px solid #353b45;
+  }
+  .main :is(.benchmark-table,.pro-stint-table,.dm-table,.threshold-table) tbody :is(th,td) {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+    padding: 6px 2px;
+    border: none;
+  }
+  .main td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #aab3c1;
+    margin-bottom: 3px;
+  }
+  .main :is(.benchmark-table,.pro-stint-table) tbody td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .main .lb-table tr { grid-template-columns: auto minmax(0,1fr) minmax(84px,auto); }
+  .main .lb-table .lb-rank { font-size: 16px; }
+  .main .lb-verification-badge, .main .pp-status { white-space: normal; }
+  .main .lb-table-wrap { overflow-wrap: anywhere; }
+  .main .lb-rival-head, .main .lb-paging > div { flex-wrap: wrap; }
+  .main .team-profile-tabs { flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 430px) {
+  .main .lb-table tr { grid-template-columns: minmax(0,1fr) auto; }
+  .main .lb-table .lb-rank { grid-area: 1 / 1; text-align: left; }
+  .main .lb-table .lb-rank::before { content: '#'; }
+  .main .lb-table .lb-driver-cell { grid-area: 2 / 1 / 3 / -1; }
+  .main .lb-table .lb-car { grid-area: 3 / 1 / 4 / -1; }
+  .main .lb-table .lb-lap-time { grid-area: 1 / 2; }
+  .main .lb-table .lb-delta { grid-area: 4 / 1; }
+  .main .lb-table .lb-status-cell { grid-area: 5 / 1; }
+  .main .lb-table .lb-action { grid-area: 5 / 2; }
+}

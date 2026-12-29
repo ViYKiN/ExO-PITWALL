@@ -35,14 +35,19 @@ export function journalError(r) {
   if (!['game','carClass','car','track'].every(k => nonempty(r[k]))) return 'Select a simulator, class, car and circuit.'
   if (!['Practice','Qualifying','Race'].includes(r.session) || !['Dry','Damp','Mixed','Wet'].includes(r.conditions)) return 'Select valid session and track conditions.'
   if (!validDate(r.date)) return 'Enter a valid session date.'
-  if (!parseLap(r.lap) || !Number.isFinite(Number(r.duration)) || Number(r.duration) <= 0 ||
-      !Number.isSafeInteger(Number(r.laps)) || Number(r.laps) < 1) return 'Enter a valid lap, duration and lap count.'
+  if (r.lap === '') {
+    if (![r.notes, r.adjustments, r.improve].some(nonempty)) return 'Add a lap time or write a journal note.'
+  } else if (!parseLap(r.lap)) return 'Enter a complete lap time or leave it blank.'
+  if (r.duration !== '' && (!Number.isFinite(Number(r.duration)) || Number(r.duration) <= 0)) return 'Enter a positive duration or leave it blank.'
+  if (r.laps !== '' && (!Number.isSafeInteger(Number(r.laps)) || Number(r.laps) < 1)) return 'Enter a positive whole lap count or leave it blank.'
   if (r.session === 'Race' && ['start','finish'].some(k => r[k] !== '' && r[k] != null &&
       (!Number.isSafeInteger(Number(r[k])) || Number(r[k]) < 1))) return 'Enter positive whole-number race positions, or leave them blank.'
   return ''
 }
 export function journalPBUpdate(records, session, makeId) {
-  if (journalError(session) || !lapRecordValid(session)) return {status:'invalid', records}
+  if (journalError(session)) return {status:'invalid', records}
+  if (session.lap === '' && session.milliseconds === 0) return {status:'untimed', records}
+  if (!lapRecordValid(session)) return {status:'invalid', records}
   // Mixed describes changing session conditions, not a known condition for the fastest lap.
   if (!['Dry','Damp','Wet'].includes(session.conditions)) return {status:'mixed', records}
   const k = personalBestKey(session)

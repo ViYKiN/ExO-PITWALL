@@ -1,4 +1,5 @@
 import {games} from './simData.js'
+import {journalError} from './performance.js'
 export const backupKeys=['exopitwall-lap-records-v1','exo-journal-v1','exo-hardware-v1']
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 const str=x=>typeof x==='string'&&x.length<=20000
@@ -16,7 +17,11 @@ export function validateBackup(raw){
  const allowed=i===2?['id','name','brand','model','game','platform','pedals','rim','settings','notes','createdAt']:['id','game','carClass','car','track','conditions','session','date','lap','milliseconds','createdAt','setupType','ambient','trackTemp','sector1','sector2','sector3','duration','laps','start','finish','notes','adjustments','improve','rating'];
  const clean={};for(const field of allowed){if(!Object.hasOwn(r,field))continue;const v=r[field];if(field==='settings'){if(!obj(v)||Object.entries(v).some(([a,b])=>!required(a)||!str(b)||['__proto__','constructor','prototype'].includes(a)))throw Error('Invalid hardware settings.');clean[field]={...v};}else{if(!str(v)&&!(typeof v==='number'&&Number.isFinite(v)))throw Error('Invalid record field.');clean[field]=v;}}
  if(i===2){if(!required(r.name)||!required(r.brand)||!required(r.model)||!obj(r.settings))throw Error('Invalid hardware profile.');}
- else {if(!['carClass','car','track','session','date'].every(f=>required(r[f]))||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!['Dry','Damp','Mixed','Wet'].includes(r.conditions)||!lapMs(r.lap)||lapMs(r.lap)!==r.milliseconds||!num(r.createdAt))throw Error('Invalid lap or session record.');if(i===1&&(!num(r.duration)||!num(r.laps)))throw Error('Invalid session duration or lap count.');}
+ else {
+   const untimed = i === 1 && r.lap === '' && r.milliseconds === 0 && !journalError(r)
+   if(!['carClass','car','track','session','date'].every(f=>required(r[f]))||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!['Dry','Damp','Mixed','Wet'].includes(r.conditions)||(!untimed && !lapMs(r.lap))||lapMs(r.lap)!==r.milliseconds||!num(r.createdAt))throw Error('Invalid lap or session record.')
+   if(i===1&&(!num(r.duration)||!num(r.laps)))throw Error('Invalid session duration or lap count.')
+ }
  return clean;
  });}
  return result;

@@ -17,7 +17,10 @@ Approved by Sean on 29 December 2026.
 - Align desktop sidebar icons and text consistently.
 - Preserve membership restrictions and staff permissions.
 
-### Phase 2 — Driver Records
+### Phase 2 — Driver Records (complete)
+
+Sean approved Driver Records, the site-wide mobile layout audit and the compact Supported Simulators cards on 29 December 2026.
+
 - Combine Personal Bests and Driver Journal into one category with separate tabs.
 - Retain all existing records.
 - Make journal entries optional and useful for recording progress, difficulties and improvements.

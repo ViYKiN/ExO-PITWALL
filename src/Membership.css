@@ -67,6 +67,55 @@
  .membership-sim.available .membership-sim-info{width:100%;padding:16px;gap:10px}
 }
 @container (max-width:300px){.membership-sim-grid{grid-template-columns:1fr}}
+
+@media (max-width:700px) {
+  .membership-simulators.panel { padding:12px; }
+  .membership-simulators .membership-sim-heading { font-size:1.1rem; margin-bottom:12px; }
+  .membership-sim-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .membership-sim {
+    flex-direction:row;
+    align-items:center;
+    gap:10px;
+    padding:7px;
+    border-color:#353d48;
+    border-radius:9px;
+  }
+  .membership-sim .membership-sim-art {
+    width:clamp(64px,23cqi,96px);
+    flex:none;
+    border-radius:5px;
+  }
+  .membership-simulators .membership-sim:not(.available) .membership-sim-info {
+    flex-flow:row wrap;
+    align-items:center;
+    padding:0;
+    gap:4px 8px;
+  }
+  .membership-sim h3 { flex-basis:100%; min-height:0; font-size:.875rem; }
+  .membership-simulators .membership-sim p { font-size:.75rem; }
+  .membership-sim-soon { margin:0; padding:0; border:0; font-size:.65rem; }
+  .membership-sim.available {
+    border-color:var(--accent);
+    background:linear-gradient(110deg,#102831,#10161c);
+    padding:9px;
+  }
+  .membership-sim.available::after { display:none; }
+  .membership-sim.available .membership-sim-art {
+    position:static;
+    z-index:auto;
+    width:clamp(76px,29cqi,140px);
+    height:84px;
+    object-position:70% center;
+  }
+  .membership-simulators.panel .membership-sim.available .membership-sim-info {
+    flex:1;
+    width:auto;
+    gap:5px;
+    padding:0;
+  }
+  .membership-sim.available h3 { flex-basis:auto; font-size:1rem; line-height:1.2; }
+  .membership-sim-live { gap:5px; font-size:.72rem; }
+}
 .membership-page .driver-pro-membership{margin-bottom:0}
 .profile-options button:disabled,.profile-platforms button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:650px){.membership-plans{grid-template-columns:1fr}.membership-status{flex-basis:100%;max-width:none}.membership-comparison th,.membership-comparison td{padding:10px 5px;font-size:.79rem}.membership-comparison th:first-child{width:58%}.membership-comparison .membership-included{font-size:1rem}}

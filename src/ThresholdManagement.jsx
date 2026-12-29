@@ -227,11 +227,11 @@ export function ThresholdManagement({staff}) {
           <table className="threshold-table">
             <thead><tr><th>Simulator / class</th><th>Circuit</th><th>Conditions</th><th>Verification limit</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>{visible.map(row=><tr key={row.id}>
-              <td><strong>{row.game}</strong><small>{row.car_class}</small></td>
-              <td>{row.track}</td><td>{row.conditions}</td>
-              <td className="threshold-time">{formatThresholdTime(row.threshold_ms)}</td>
-              <td><span className={`threshold-state ${row.enabled?'is-enabled':''}`}>{row.enabled?'Enabled':'Disabled'}</span></td>
-              <td><button className="secondary-button" type="button" disabled={busy} onClick={()=>startEdit(row)}>Edit</button></td>
+              <td data-label="Simulator / class"><strong>{row.game}</strong><small>{row.car_class}</small></td>
+              <td data-label="Circuit">{row.track}</td><td data-label="Conditions">{row.conditions}</td>
+              <td data-label="Verification limit" className="threshold-time">{formatThresholdTime(row.threshold_ms)}</td>
+              <td data-label="Status"><span className={`threshold-state ${row.enabled?'is-enabled':''}`}>{row.enabled?'Enabled':'Disabled'}</span></td>
+              <td data-label="Action"><button className="secondary-button" type="button" disabled={busy} onClick={()=>startEdit(row)}>Edit</button></td>
             </tr>)}</tbody>
           </table>
         </div>}
