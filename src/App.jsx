@@ -14,7 +14,7 @@ import {accountRequiredPages,MemberAccessGate,useMemberAccess} from './MemberAcc
 import MemberTeamHub from './MemberTeamHub'
 import {tabStorage,readChoice,saveChoice,captureTeamInvite,clearTeamInvite,inviteFromHash} from './teamNavigation'
 import {Journal,Strategy,Performance,Hardware,Feedback,PBBackup} from './V5'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import JSZip from 'jszip'
 import {
   convertTyres,
@@ -43,6 +43,13 @@ const sections = [
   { icon: '👥', name: 'Team Hub', description: 'Connect with your teammates' },
 ]
 
+
+const shortcuts = [
+  ['Dashboard', 'Dashboard', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+  ['Personal Bests', 'Records', 'M9 2h6 M12 2v4 M18 8l2-2 M12 14l3-4 M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0'],
+  ['Race Strategy', 'Strategy', 'M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0'],
+  ['Team Hub', 'Teams', 'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M2 21v-2a7 5 0 0 1 14 0v2 M16 4a4 4 0 0 1 0 8 M18 15q4 1 4 6'],
+]
 
 const storageKey = 'exopitwall-lap-records-v1'
 
@@ -491,7 +498,34 @@ const nextRecords = [
     }
   }
 
+  const moreMenu = useRef(null)
+  const categories = [
+    { name: 'Dashboard', icon: '▦' },
+    ...sections,
+    { name: MEMBERSHIP_PAGE, icon: '◇' },
+  ]
+  if (memberAccess.allowed && thresholdStaff.allowed) {
+    categories.push({ name: 'Admin Panel', icon: '🛡' })
+  }
+  const hasShortcut = name => shortcuts.some(([destination]) => destination === name)
+  const locked = name => accountRequiredPages.has(name) && !memberAccess.allowed
+  const labelFor = (name, label) => label + (locked(name) ? ' — registered members only' : '')
+
+  function categoryButton({ name, icon, label = name }) {
+    return (
+      <button key={name} type="button" aria-label={labelFor(name, label)}
+        aria-current={page === name ? 'page' : undefined}
+        className={page === name ? 'active' : ''}
+        onClick={() => navigate(name)}>
+        <span className="category-icon" aria-hidden="true">{icon}</span>
+        {label}
+        {locked(name) && <span className="ma-nav-lock" aria-hidden="true">🔒</span>}
+      </button>
+    )
+  }
+
   function navigate(destination) {
+    moreMenu.current?.hidePopover?.()
     if(destination===MEMBERSHIP_PAGE&&page!==MEMBERSHIP_PAGE)setMembershipReturn(page)
     else if(destination!==MEMBERSHIP_PAGE)setMembershipReturn(null)
     setPage(destination)
@@ -509,36 +543,37 @@ const nextRecords = [
           <small>SIM RACING MANAGEMENT</small>
         </div>
 
-        <nav>
-          <button
-            className={page === 'Dashboard' ? 'active' : ''}
-            onClick={() => navigate('Dashboard')}
-          >
-            ▦ Dashboard
-          </button>
-
-          {sections.map(section => (
-            <button
-              key={section.name}
-              className={page === section.name ? 'active' : ''}
-              aria-label={section.name+(accountRequiredPages.has(section.name)&&!memberAccess.allowed?' — registered members only':'')}
-              onClick={() => navigate(section.name)}
-            >
-              {section.icon} {section.name}{accountRequiredPages.has(section.name)&&!memberAccess.allowed&&<span className="ma-nav-lock" aria-hidden="true">🔒</span>}
-            </button>
-          ))}
-          <button type="button" className={page===MEMBERSHIP_PAGE?'active':''} onClick={()=>navigate(MEMBERSHIP_PAGE)}>◇ Membership</button>
-          {memberAccess.allowed && thresholdStaff.allowed && <button
-            className={page === 'Admin Panel' ? 'active' : ''}
-            onClick={() => navigate('Admin Panel')}
-          >🛡 Admin Panel</button>}
+        <nav className="category-list" aria-label="Categories">
+          {categories.map(categoryButton)}
         </nav>
 
-        <div className="sidebar-bottom"><button type="button" className="feedback-button" onClick={()=>navigate("Feedback")}><span aria-hidden="true">▤</span> Send Feedback</button><div className="sidebar-footer">
+        <div className="sidebar-bottom"><button type="button" className="feedback-button" aria-current={page === 'Feedback' ? 'page' : undefined} onClick={()=>navigate("Feedback")}><span aria-hidden="true">▤</span> Send Feedback</button><div className="sidebar-footer">
           V5 DEVELOPMENT BUILD
           <small>V5 preview</small>
         </div></div>
       </aside>
+
+      <nav className="mobile-tabs" aria-label="Main">
+        {shortcuts.map(([name, label, path]) => (
+          <button type="button" key={name} aria-label={labelFor(name, label)}
+            aria-current={page === name ? 'page' : undefined} onClick={() => navigate(name)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>
+            {label}
+          </button>
+        ))}
+        <button type="button" popoverTarget="more-categories" aria-current={!hasShortcut(page) ? 'true' : undefined}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            {[5, 12, 19].map(x => <circle key={x} cx={x} cy="12" r="2"/>)}
+          </svg>
+          More
+        </button>
+      </nav>
+      <div id="more-categories" ref={moreMenu} popover="auto">
+        <nav className="category-list" aria-label="More categories">
+          {categories.filter(({ name }) => !hasShortcut(name)).map(categoryButton)}
+          {categoryButton({ name: 'Feedback', icon: '▤', label: 'Send Feedback' })}
+        </nav>
+      </div>
 
       <main className="main">
         <header>

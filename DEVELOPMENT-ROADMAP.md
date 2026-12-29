@@ -1,0 +1,99 @@
+﻿# ExOPITWALL V5 development roadmap
+
+Approved checkpoint ecffd10 on branch v5-development. Verification below refers to that checkpoint.
+
+## Product direction
+
+ExOPITWALL should prioritise race preparation over manually recording every racing result. Console users should receive meaningful benefits without excessive data entry. Automatic telemetry and detailed results tracking can be reconsidered for future PC support.
+
+## Approved development roadmap
+
+### Phase 1 — Navigation (complete)
+
+Approved by Sean on 29 December 2026.
+
+- Persistent mobile bottom navigation: Dashboard, Records, Strategy, Teams and More.
+- More must provide access to all other available categories.
+- Align desktop sidebar icons and text consistently.
+- Preserve membership restrictions and staff permissions.
+
+### Phase 2 — Driver Records
+- Combine Personal Bests and Driver Journal into one category with separate tabs.
+- Retain all existing records.
+- Make journal entries optional and useful for recording progress, difficulties and improvements.
+- Compact expandable session history.
+- Eligible faster journal laps automatically update personal bests without duplicate entry.
+- Add Lap Record button must automatically scroll to the entry form.
+- Provide clear action and save notifications.
+- Rename Export Backup to Create Backup.
+- Rename Import Backup to Upload Backup.
+- Explain both backup functions.
+
+### Phase 3 — Leaderboards and Performance
+- Fix missing leaderboard profile pictures while preserving privacy.
+- Add refresh loading, success and failure feedback.
+- Base Pace Rating on eligible Personal Best records only.
+- Explain how performance ratings are calculated and where information comes from.
+- Hide unnecessary manual race statistics from the console-focused experience without deleting existing data.
+- Sean will supply genuine benchmark lap times separately.
+
+### Phase 4 — Driver Identity and Community
+- Require a genuine first initial and surname, for example S.Phillips.
+- Do not collect the full first name unnecessarily.
+- Require gamertags for selected gaming platforms.
+- Lock these identities after confirmation using server-side enforcement.
+- Existing members must confirm their identities.
+- Identity changes require a support ticket and authorised staff intervention.
+- Preserve an audit trail.
+- Do not describe self-declared identities as independently verified.
+- Display a community welcome popup to every visitor once per browsing session.
+
+Popup title: Honesty. Accuracy. Fairness.
+
+ExOPITWALL is built around a community of drivers who share a passion for sim racing, regardless of experience or ability.
+
+Please ensure the information you provide, including your driver identity, lap times and racing data, is honest and as accurate as possible.
+
+Accurate information helps keep our leaderboards fair, improves the reliability of our tools and allows everyone to get the most out of ExOPITWALL.
+
+Protecting our community:
+We want honest and respectful members to feel welcome, supported and confident that their achievements are valued.
+
+Display the following smaller warning in red:
+To protect those members, ExOPITWALL staff take cheating, deliberate dishonesty and repeated disruptive behaviour seriously and will issue appropriate punishments where necessary.
+
+Confirmation button: Understood — Continue.
+
+### Phase 5 — Hardware and Account
+- Add Controller as a hardware option.
+- Research and verify adjustable ACC console controller settings.
+- Verify wheelbase settings against manufacturer documentation, accounting for model and platform differences.
+- Organise settings into collapsed expandable dropdown sections.
+- Retain saved settings and custom entries.
+- Remove the Account Settings navigation tab.
+- Place Delete Account in red beneath Sign Out.
+- Preserve all existing account deletion safeguards.
+
+### Phase 6 — PRO Setup Comparison
+- Compare saved setups side by side.
+- Highlight differences.
+- Include an option to show differences only.
+- Prevent misleading comparisons between incompatible setups.
+
+### Phase 7 — PRO Race Coach
+- Build a rule-based coaching system without requiring an external AI service.
+- Support natural-language questions using predefined, reviewed answers.
+- Cover driving techniques, braking, cornering, consistency, car handling, tyres, setups, circuits and race preparation.
+- Build an extensive initial knowledge base, aiming for approximately 310 distinct useful answers.
+- Never fabricate an answer when a reliable match cannot be found.
+- Allow members to report unanswered or unhelpful questions.
+- Allow staff to review and expand the knowledge base.
+- Allow useful coaching responses to be saved in the Driver Journal.
+
+## Existing verification
+
+The checkpoint previously passed 82 automated tests, the production build, local team-capacity SQL rollback tests and a concurrent admission test. The team-capacity migration has been tested locally but has not been approved for production deployment.
+
+Test commands:
+- npx.cmd --yes --package=node@24 node --test
+- npm.cmd run build

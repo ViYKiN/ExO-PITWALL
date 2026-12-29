@@ -1057,3 +1057,71 @@ button:focus-visible {
 .open-source-notice a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .garage-source-notice { margin: 0 0 18px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
 .garage-source-notice strong { color: #eee; }
+
+.category-list button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border-left-width: 3px;
+}
+.category-icon { text-align: center; font-size: 18px; line-height: 1; }
+.feedback-button[aria-current] { outline: 2px solid white; outline-offset: 3px; }
+.mobile-tabs, #more-categories { display: none; }
+
+@media (max-width: 700px) {
+  html {
+    --tabs-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--tabs-height);
+  }
+  .sidebar > .category-list, .sidebar .sidebar-bottom { display: none; }
+  .sidebar .logo { margin: 0; }
+  .main { padding-bottom: calc(var(--tabs-height) + 16px); }
+  .mobile-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    height: var(--tabs-height);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #15181e;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 18px #0003;
+  }
+  .mobile-tabs button {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 5px;
+    font-size: clamp(10px, 2.9vw, 13px);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .mobile-tabs svg { width: 22px; height: 22px; }
+  .mobile-tabs button[aria-current],
+  .mobile-tabs:has(+ :popover-open) button:last-child {
+    color: var(--accent);
+    background: #00d4ff12;
+    box-shadow: inset 0 3px var(--accent);
+  }
+  #more-categories:popover-open {
+    display: block;
+    position: fixed;
+    inset: auto 8px calc(var(--tabs-height) + 8px) auto;
+    margin: 0;
+    width: min(340px, 100% - 16px);
+    max-height: calc(100dvh - var(--tabs-height) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--panel);
+    border: 1px solid #353d48;
+    border-radius: 14px;
+    box-shadow: 0 8px 32px #0009;
+    padding: 8px;
+  }
+  #more-categories nav { flex-direction: column; gap: 2px; }
+  #more-categories button { min-height: 44px; }
+}
