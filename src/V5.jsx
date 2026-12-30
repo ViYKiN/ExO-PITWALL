@@ -7,6 +7,7 @@ import {hasPromotion,containsPromotion,PROMOTION_MESSAGE} from './contentPolicy.
 import React,{useState,useEffect,useRef} from 'react'
 import {games,getCars,getTracks,accTracks} from './simData'
 import {simulatorOptions,platformOptions,validSimulatorEdit,validPlatformEdit} from './simulatorAvailability.js'
+import {platformChoices,singleRegisteredPlatform,useDriverPlatforms} from './recordPlatform.js'
 import communityBenchmarks from './communityBenchmarks.json'
 import benchmarkCars from './benchmarkCars.json'
 const {benchmarks}=communityBenchmarks
@@ -91,7 +92,7 @@ export function PBBackup({records,persist}) {
   </details>
 }
 const initial={game:ACC,carClass:'GT3',car:getCars(ACC,'GT3')[0],track:getTracks(ACC)[0],conditions:'Dry',session:'Practice',date:new Date().toISOString().slice(0,10),duration:'30',laps:'',lap:'',ambient:'',trackTemp:'',start:'',finish:'',notes:'',adjustments:'',improve:''}
-const journalInitial=()=>({...initial,duration:'',setupType:'Not recorded',date:new Date().toLocaleDateString('en-CA')})
+const journalInitial=()=>({...initial,duration:'',setupType:'Not recorded',platform:'',date:new Date().toLocaleDateString('en-CA')})
 function Selection({f,u,original}){return <div className="v5-grid"><Field label="Simulator" value={f.game} options={simulatorOptions(original?.game,true)} onChange={g=>{if(validSimulatorEdit(g,original?.game))u({game:g,carClass:games[g].classes[0],car:getCars(g,games[g].classes[0])[0]||'',track:getTracks(g)[0]||''})}}/><Field label="Class" value={f.carClass} options={games[f.game].classes} onChange={c=>u({carClass:c,car:getCars(f.game,c)[0]||''})}/><Field label="Car" value={f.car} options={getCars(f.game,f.carClass)} onChange={car=>u({car})}/><Field label="Circuit" value={f.track} options={getTracks(f.game)} onChange={track=>u({track})}/></div>}
 function SessionCard({r,edit,remove}) {
   const details = [
@@ -121,14 +122,15 @@ function SessionCard({r,edit,remove}) {
   </details>
 }
 function CircuitSearch({value,onChange}){const [open,O]=useState(false);const ref=useRef(null);useEffect(()=>{const close=e=>{if(!ref.current?.contains(e.target))O(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[]);return <div className="v5-field" ref={ref}><span>Search circuits</span><div className="benchmark-picker"><input aria-label="Search circuits" value={value} placeholder="All Circuits" onFocus={()=>O(true)} onClick={()=>O(true)} onChange={e=>{onChange(e.target.value);O(true)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}/><button type="button" className="benchmark-toggle" aria-label="Show all circuits" aria-expanded={open} onClick={()=>O(!open)}>▾</button>{open&&<div className="search-dropdown"><button type="button" onClick={()=>{onChange('');O(false)}}>All Circuits</button>{[...accTracks].sort((a,b)=>a.localeCompare(b)).filter(t=>t.toLowerCase().includes(value.toLowerCase())||accTracks.includes(value)).map(t=><button type="button" key={t} onClick={()=>{onChange(t);O(false)}}>{t}</button>)}</div>}</div></div>}
-export function Journal({records,persist}){const [rows,save]=useCloudRecords('exo-journal-v1');const [f,S]=useState(journalInitial);const [edit,E]=useState(null);const [notice,N]=useState(null);const u=x=>{N(null);S(o=>({...o,...x}))};
+export function Journal({records,persist,userId}){const [rows,save]=useCloudRecords('exo-journal-v1');const [f,S]=useState(journalInitial);const [edit,E]=useState(null);const [notice,N]=useState(null);const registeredPlatforms=useDriverPlatforms(userId);const u=x=>{N(null);S(o=>({...o,...x}))};
+  useEffect(()=>{if(!edit)S(o=>o.platform?o:{...o,platform:singleRegisteredPlatform(o.game,registeredPlatforms)})},[registeredPlatforms,edit])
  useEffect(() => {
    if (!notice || notice.error) return
    const timer = setTimeout(() => N(null), 5000)
    return () => clearTimeout(timer)
  }, [notice])
  const editor = useRef(null)
- const reset = () => { E(null); S(journalInitial()); editor.current.open = false }
+  const reset = () => { E(null); S({...journalInitial(),platform:singleRegisteredPlatform(ACC,registeredPlatforms)}); editor.current.open = false }
  const remove = id => {
    if (!confirm('Delete session? Saved personal bests are kept.')) return
    if (!save(rows.filter(x=>x.id!==id))) {
@@ -144,6 +146,7 @@ export function Journal({records,persist}){const [rows,save]=useCloudRecords('ex
    if(containsPromotion(f)){N({error:true,text:PROMOTION_MESSAGE});return}
    const original=rows.find(x=>x.id===edit);
    if(!validSimulatorEdit(f.game,original?.game)){N({error:true,text:'This simulator is coming soon.'});return}
+    if(f.platform&&!platformChoices(f.game,f.platform).includes(f.platform)){N({error:true,text:'Select a compatible platform or leave it unrecorded.'});return}
    const r={...entry,id:edit||uid(),milliseconds:parseLap(f.lap),createdAt:original?.createdAt??Date.now()};
    const result=saveJournalAndPB({rows,records,session:r,makeId:uid,save,persist});
    if(result==='invalid'){N({error:true,text:'Invalid journal entry. Check the session details.'});return}
@@ -160,7 +163,7 @@ export function Journal({records,persist}){const [rows,save]=useCloudRecords('ex
  <p>Use the journal when you want to review a session. You can save notes without a lap time, or record a lap without writing notes.</p>
  <details className="panel v5-panel journal-editor" ref={editor}>
    <summary>{edit ? 'Edit journal entry' : '+ Add journal entry'}</summary>
-   <Tabs items={["Practice","Qualifying","Race"]} value={f.session} onChange={session=>u({session})}/><h3>Session Information</h3><Selection f={f} u={u} original={rows.find(x=>x.id===edit)}/><h3>Track Conditions</h3><Tabs items={["Dry","Damp","Mixed","Wet"]} value={f.conditions} onChange={conditions=>u({conditions})}/><div className="v5-grid">{[['date','Date',null,'date'],['duration','Duration in minutes (optional)',null,'number'],['laps','Laps completed (optional)',null,'number'],['ambient','Air temperature'],['trackTemp','Track temperature']].map(([k,l,o,t])=><Field key={k} label={l} value={f[k]} options={o} type={t} onChange={v=>u({[k]:v})}/>)}</div><h3>Session Performance</h3><Lap label="Fastest lap (optional)" value={f.lap} onChange={lap=>u({lap})}/><Field label="Setup type" value={f.setupType||"Not recorded"} options={["Not recorded","Race","Qualifying","Default","Custom"]} onChange={setupType=>u({setupType})}/><p className="benchmark-note">A faster eligible lap updates your personal best for this simulator, class, circuit and conditions. Session notes are copied to that lap record. Mixed sessions remain journal-only. Saved personal bests are independent records; edit or delete them from Personal Bests if a journal correction is needed.</p><h3>Driver Notes</h3>{[['adjustments','Setup adjustments'],['notes','What went well or proved difficult?'],['improve','What will you practise next?']].map(([k,l])=><label className="v5-field" key={k}>{l}<textarea value={f[k] ?? ''} onChange={e=>u({[k]:e.target.value})}/></label>)}<p>Session rating (optional)</p><div className="v5-tabs">{[1,2,3,4,5].map(n=><button key={n} type="button" className={n<=(f.rating||0)?"active":""} onClick={()=>u({rating:n===f.rating?0:n})}>★</button>)}</div>
+   <Tabs items={["Practice","Qualifying","Race"]} value={f.session} onChange={session=>u({session})}/><h3>Session Information</h3><Selection f={f} u={u} original={rows.find(x=>x.id===edit)}/><Field label="Platform (self-reported)" value={f.platform||''} options={[{value:'',label:'Not recorded'},...platformChoices(f.game,f.platform).map(value=>({value,label:value}))]} onChange={platform=>u({platform})}/><h3>Track Conditions</h3><Tabs items={["Dry","Damp","Mixed","Wet"]} value={f.conditions} onChange={conditions=>u({conditions})}/><div className="v5-grid">{[['date','Date',null,'date'],['duration','Duration in minutes (optional)',null,'number'],['laps','Laps completed (optional)',null,'number'],['ambient','Air temperature'],['trackTemp','Track temperature']].map(([k,l,o,t])=><Field key={k} label={l} value={f[k]} options={o} type={t} onChange={v=>u({[k]:v})}/>)}</div><h3>Session Performance</h3><Lap label="Fastest lap (optional)" value={f.lap} onChange={lap=>u({lap})}/><Field label="Setup type" value={f.setupType||"Not recorded"} options={["Not recorded","Race","Qualifying","Default","Custom"]} onChange={setupType=>u({setupType})}/><p className="benchmark-note">A faster eligible lap updates your personal best for this simulator, class, circuit and conditions. Session notes are copied to that lap record. Mixed sessions remain journal-only. Saved personal bests are independent records; edit or delete them from Personal Bests if a journal correction is needed.</p><h3>Driver Notes</h3>{[['adjustments','Setup adjustments'],['notes','What went well or proved difficult?'],['improve','What will you practise next?']].map(([k,l])=><label className="v5-field" key={k}>{l}<textarea value={f[k] ?? ''} onChange={e=>u({[k]:e.target.value})}/></label>)}<p>Session rating (optional)</p><div className="v5-tabs">{[1,2,3,4,5].map(n=><button key={n} type="button" className={n<=(f.rating||0)?"active":""} onClick={()=>u({rating:n===f.rating?0:n})}>★</button>)}</div>
    <div className="journal-actions">
      <Btn onClick={saveSession}>{edit ? 'Save changes' : 'Save journal entry'}</Btn>
      <button type="button" className="secondary-button" onClick={() => {reset();N(null)}}>Cancel</button>
@@ -307,7 +310,37 @@ export function Performance({records}){
  </>
 }
 
-const brands=['Fanatec','MOZA Racing','Simagic','Simucube','Logitech','Thrustmaster','Asetek SimSports','VRS','Cube Controls','Cammus','PXN','Conspit','Leo Bodnar','AccuForce','Other'];const fan='SEN FF FUL FFS NDP NFR NIN INT FEI FOR SPR DPR BLI SHO MPS AP BRF'.split(' ')
-export function Hardware(){const [rows,save]=useCloudRecords('exo-hardware-v1');const [f,S]=useState({name:'',brand:'Fanatec',model:'ClubSport DD+',game:ACC,platform:'PS5',pedals:'',rim:'',settings:{},notes:''});const [extra,X]=useState('');const u=x=>S({...f,...x});const original=rows.find(r=>r.id===f.id);return <><Panel title="Hardware Garage"><div className="v5-grid">{[['name','Profile name'],['brand','Manufacturer',brands],['model','Wheelbase model'],['game','Simulator',simulatorOptions(original?.game,true)],['platform','Platform',platformOptions(original?.platform)],['rim','Steering wheel'],['pedals','Pedals']].map(([k,l,o])=><Field key={k} label={l} value={f[k]} options={o} onChange={v=>u({[k]:v})}/>)}</div><p>Manual settings record. Manufacturer-specific options are not yet verified; leave unsupported values blank.</p>{[...new Set([...(f.brand==='Fanatec'?fan:[]),'In-game FFB','Brake force',...Object.keys(f.settings)])].map(k=><Field key={k} label={k} value={f.settings[k]||''} onChange={v=>u({settings:{...f.settings,[k]:v}})}/>)}<Field label="Custom setting" value={extra} onChange={X}/><Btn onClick={()=>{if(extra.trim())u({settings:{...f.settings,[extra.trim()]:''}});X('')}}>Add setting</Btn><Field label="Notes" value={f.notes} onChange={v=>u({notes:v})}/><Btn onClick={()=>{if(!validSimulatorEdit(f.game,original?.game)||!validPlatformEdit(f.platform,original?.platform)){notify('This simulator or platform is coming soon.','error');return}if(f.name.trim())save([...rows.filter(r=>r.id!==f.id),{...f,id:f.id||uid()}])}}>Save profile</Btn></Panel><Panel title="Saved profiles">{rows.map(r=><article className="v5-item" key={r.id}>{r.name} · {r.brand} {r.model} <Btn onClick={()=>S(r)}>Edit</Btn> <Btn onClick={()=>confirm('Delete profile?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}<Btn onClick={()=>download('hardware.json',rows)}>Create Backup</Btn><p>Download your hardware profiles as a JSON file.</p></Panel></>}
+const brands=['Fanatec','MOZA Racing','Simagic','Simucube','Logitech','Thrustmaster','Asetek SimSports','VRS','Cube Controls','Cammus','PXN','Conspit','Leo Bodnar','AccuForce','Other'];
+const controllerSettings=['Vibration Intensity','Deadzone','Speed Sensitivity','Speed Filter','Steer Speed','Steer Gamma','Steer Assist','Control Bindings'];
+const clubSportDdPlusSettings=['SEN','FF','FUL','NDP','NFR','NIN','INT','FEI','FOR','SPR','DPR'];
+export function Hardware(){
+ const [rows,save]=useCloudRecords('exo-hardware-v1');
+ const [f,S]=useState({name:'',type:'Wheelbase',brand:'Fanatec',model:'ClubSport DD+',game:ACC,platform:'PS5',pedals:'',rim:'',settings:{},notes:''});
+ const [extra,X]=useState('');
+ const u=x=>S(current=>({...current,...x}));
+ const original=rows.find(r=>r.id===f.id);
+ const type=f.type||'Wheelbase';
+ const settings=f.settings||{};
+ const controller=type==='Controller'&&f.game===ACC?controllerSettings:[];
+ const wheelbase=type==='Wheelbase'&&f.brand==='Fanatec'&&f.model.trim()==='ClubSport DD+'?clubSportDdPlusSettings:[];
+ const custom=Object.keys(settings).filter(k=>![...controller,...wheelbase].includes(k));
+ const setting=k=><Field key={k} label={k} value={settings[k]||''} onChange={v=>u({settings:{...settings,[k]:v}})}/>;
+ return <><Panel title="Hardware Garage">
+  <div className="v5-grid">
+   <Field label="Profile name" value={f.name} onChange={v=>u({name:v})}/>
+   <Field label="Hardware type" value={type} options={['Wheelbase','Controller']} onChange={v=>u({type:v,brand:v==='Controller'?'Controller':f.brand==='Controller'?'Fanatec':f.brand,model:v==='Controller'?'':f.model})}/>
+   {type==='Wheelbase'&&<><Field label="Manufacturer" value={f.brand} options={[...new Set([...brands,f.brand])]} onChange={v=>u({brand:v})}/><Field label="Wheelbase model" value={f.model} onChange={v=>u({model:v})}/></>}
+   {type==='Controller'&&<Field label="Controller model" value={f.model} onChange={v=>u({model:v})}/>}
+   <Field label="Simulator" value={f.game} options={simulatorOptions(original?.game,true)} onChange={v=>u({game:v})}/>
+   <Field label="Platform" value={f.platform} options={platformOptions(original?.platform)} onChange={v=>u({platform:v})}/>
+   {type==='Wheelbase'&&<><Field label="Steering wheel" value={f.rim||''} onChange={v=>u({rim:v})}/><Field label="Pedals" value={f.pedals||''} onChange={v=>u({pedals:v})}/></>}
+  </div>
+  {controller.length>0&&<details className="hardware-settings"><summary>ACC controller settings</summary><div className="v5-grid">{controller.map(setting)}</div><p>Record the values shown in ACC on your selected console. No values are prefilled.</p></details>}
+  {wheelbase.length>0&&<details className="hardware-settings"><summary>ClubSport DD+ tuning menu</summary><div className="v5-grid">{wheelbase.map(setting)}</div><p>These parameters are documented for ClubSport DD+. Availability can depend on firmware and connected equipment.{f.platform==='Xbox'&&' Xbox use also requires a compatible Fanatec steering wheel.'}</p></details>}
+  <details className="hardware-settings"><summary>Custom and saved settings{custom.length?' ('+custom.length+')':''}</summary><div className="v5-grid">{custom.map(setting)}</div><Field label="Custom setting" value={extra} onChange={X}/><Btn onClick={()=>{if(extra.trim())u({settings:{...settings,[extra.trim()]:''}});X('')}}>Add setting</Btn></details>
+  <details className="hardware-settings"><summary>Notes</summary><Field label="Notes" value={f.notes||''} onChange={v=>u({notes:v})}/></details>
+  <Btn onClick={()=>{if(!validSimulatorEdit(f.game,original?.game)||!validPlatformEdit(f.platform,original?.platform)){notify('This simulator or platform is coming soon.','error');return}if(f.name.trim())save([...rows.filter(r=>r.id!==f.id),{...f,type,id:f.id||uid()}])}}>Save profile</Btn>
+ </Panel><Panel title="Saved profiles">{rows.map(r=><article className="v5-item" key={r.id}>{r.name} · {r.type||'Wheelbase'} · {r.brand} {r.model} <Btn onClick={()=>S(r)}>Edit</Btn> <Btn onClick={()=>confirm('Delete profile?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}<Btn onClick={()=>download('hardware.json',rows)}>Create Backup</Btn><p>Download your hardware profiles as a JSON file.</p></Panel></>
+}
 export function Team(){const [rows,save]=useLocal('exo-teams-v1');const [name,N]=useState('');const [tag,T]=useState('');return <Panel title="Team Hub — local draft"><p>Online teams, invitations and permissions require the shared database. These drafts are private to this browser.</p><Field label="Team name" value={name} onChange={N}/><Field label="Abbreviation" value={tag} onChange={T}/><Btn onClick={()=>{if(hasPromotion(name)||hasPromotion(tag)){alert(PROMOTION_MESSAGE);return}if(name.trim()&&tag.trim())save([...rows,{id:uid(),name,tag}])}}>Create local team draft</Btn>{rows.map(r=><article className="v5-item" key={r.id}>{hasPromotion(r.name)||hasPromotion(r.tag)?'Draft contains prohibited text':r.name+' ('+r.tag+')'} <Btn onClick={()=>confirm('Delete draft?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}</Panel>}
 export function Feedback(){const [category,C]=useState('Bug Report'),[name,N]=useState(''),[message,M]=useState(''),[status,S]=useState('');return <Panel title="Send Feedback"><Field label="Category" value={category} options={['Bug Report','Feature Request','Setup Conversion Error','General Feedback','Other']} onChange={C}/><Field label="Username (optional)" value={name} onChange={N}/><textarea maxLength={1500} value={message} onChange={e=>M(e.target.value)}/><Btn disabled={!message.trim()} onClick={async()=>{if(hasPromotion(name)||hasPromotion(message)){S(PROMOTION_MESSAGE);return}try{const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,name,message})});if(!r.ok)throw Error();S('Feedback sent');M('')}catch{S('Feedback unavailable. Server configuration required.')}}}>Submit</Btn><p>{status}</p></Panel>}

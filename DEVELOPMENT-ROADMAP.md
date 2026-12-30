@@ -72,7 +72,9 @@ To protect those members, ExOPITWALL staff take cheating, deliberate dishonesty 
 
 Confirmation button: Understood — Continue.
 
-### Phase 5 — Hardware and Account
+### Phase 5 — Hardware and Account (complete)
+
+Approved by Sean for a local checkpoint on 30 December 2026. Includes the account and hardware changes, plus the approved self-reported Personal Best platform work.
 - Add Controller as a hardware option.
 - Research and verify adjustable ACC console controller settings.
 - Verify wheelbase settings against manufacturer documentation, accounting for model and platform differences.
@@ -87,6 +89,12 @@ Confirmation button: Understood — Continue.
 - Highlight differences.
 - Include an option to show differences only.
 - Prevent misleading comparisons between incompatible setups.
+
+### Final release preparation — pending
+
+- Apply the Phase 4 driver identity migration to the hosted database only during approved deployment preparation, then verify profile loading, identity locking and authorised support changes.
+- Apply the self-reported Personal Best platform migration after the existing leaderboard and member access migrations; verify reported and evidence platforms remain separate.
+- Run hosted integration checks with existing accounts, saved records, verification decisions, private support tickets, leaderboard visibility and PRO entitlements. Keep production data intact.
 
 ### Phase 7 — PRO Race Coach
 - Build a rule-based coaching system without requiring an external AI service.

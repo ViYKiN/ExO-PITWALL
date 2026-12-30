@@ -59,6 +59,7 @@ export function journalPBUpdate(records, session, makeId) {
     id: makeId(), createdAt: session.createdAt, game: session.game, carClass: session.carClass.trim(),
     car: session.car.trim(), track: session.track.trim(), conditions: session.conditions,
     session: session.session, date: session.date, lap: session.lap.trim(), milliseconds: session.milliseconds,
+    platform: ['PS5','Xbox','PC'].includes(session.platform)?session.platform:'',
     setupType: session.setupType || 'Not recorded', ambient: String(session.ambient ?? ''),
     trackTemp: String(session.trackTemp ?? ''), sector1:'', sector2:'', sector3:'', notes: String(session.notes ?? '')
   }

@@ -32,7 +32,7 @@ export default function DriverProfile({userId,onBusy}){
    supabase.rpc('exo_my_identity_status')
   ]).then(([profileResult,publicResult,identityResult])=>{
    if(!active)return
-   if(profileResult.error||publicResult.error||identityResult.error||typeof publicResult.data?.published!=='boolean'){setFailed(true);setError('Could not load your profile. Reopen this page to retry.');return}
+   if(profileResult.error||publicResult.error||identityResult.error||typeof publicResult.data?.published!=='boolean'){setFailed(true);setError(identityResult.error?.code==='PGRST202'?'Driver Profile is unavailable until account identity protection is enabled on the connected database. Your records are unchanged.':'Could not load your profile. Reopen this page to retry.');return}
    const saved=profileResult.data
    if(saved){setSavedPreferences({primary_simulator:saved.primary_simulator||'',platforms:Array.isArray(saved.platforms)?saved.platforms:[]});setProfile({...blank,driver_name:typeof saved.driver_name==='string'?saved.driver_name:'',nationality:normalizeNationality(saved.nationality),primary_simulator:typeof saved.primary_simulator==='string'?saved.primary_simulator:'',platforms:Array.isArray(saved.platforms)?saved.platforms.filter(p=>platforms.includes(p)):[],gamertags:Object.fromEntries(platforms.map(p=>[p,typeof saved.gamertags?.[p]==='string'?saved.gamertags[p]:'']))})}
    setIdentityConfirmed(identityResult.data===true);if(identityResult.data===true&&saved)setLockedIdentity({driver_name:saved.driver_name,platforms:saved.platforms,gamertags:saved.gamertags});setPublication(publicResult.data);setDisplayMode(publicResult.data.display_mode||'');setAcknowledged(publicResult.data.published)

@@ -7,6 +7,7 @@ import {formatThresholdTime} from './lapThresholds'
 import LeaderboardVisibility,{leaderboardVisibilityEvent} from './LeaderboardVisibility'
 import './Leaderboards.css'
 import {notify} from './Notifications'
+import {platformLabel} from './platformLabels.js'
 
 function DriverPicture({image,name}) {
   const [broken,setBroken]=useState(false)
@@ -23,7 +24,6 @@ const fmt=ms=>formatThresholdTime(ms)
 const delta=ms=>ms===0?'0.000s':`+${(ms/1000).toFixed(3)}s`
 const abs=ms=>`${(Math.abs(ms)/1000).toFixed(3)}s`
 const initials=name=>String(name||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]?.toUpperCase()).join('')||'D'
-const platformLabel=platform=>platform||'Platform not recorded'
 
 function VerificationBadge({verified}){
   return <span className={`lb-verification-badge ${verified?'lb-verified':'lb-not-required'}`}>{verified?'✓ Verified':'Not required'}</span>
@@ -191,7 +191,7 @@ export default function Leaderboards(){
          <tbody>{currentRows.map(row=><tr key={row.driverId} className={row.isMe?'lb-your-row':''}>
            <td className={`lb-rank ${row.position<=3?'lb-podium':''}`}>{row.position}</td>
            <td className="lb-driver-cell"><div className="lb-driver"><DriverPicture image={state.pictures[row.driverId]} name={row.name}/>
-             <div><button type="button" className="lb-driver-name" title={id?'View shared personal bests':'Sign in or register to view driver details'} onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row.platform)}</small></div>
+             <div><button type="button" className="lb-driver-name" title={id?'View shared personal bests':'Sign in or register to view driver details'} onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row)}</small></div>
            </div></td>
            <td className="lb-car">{row.car}</td><td className="lb-lap-time">{fmt(row.lapMs)}</td>
            <td className="lb-delta">{row.gapMs===0?'—':delta(row.gapMs)}</td>
@@ -212,14 +212,14 @@ export default function Leaderboards(){
         <p>{detail.kind==='compare'?`${detail.category.game} · ${detail.category.track} · ${detail.category.carClass} · ${detail.category.conditions}`:'Member-shared personal bests'}</p></div><button type="button" className="secondary-button" onClick={closeDetail}>Close</button></div>
       {detail.kind==='compare'?<>
         <div className="lb-compare-grid">{[detail.mine,detail.driver].map(row=><div key={row.driverId} className="lb-compare-driver">
-          <strong>{row.name}{row.isMe?' (You)':''}</strong><small>{platformLabel(row.platform)} · {row.car}</small>
+          <strong>{row.name}{row.isMe?' (You)':''}</strong><small>{platformLabel(row)} · {row.car}</small>
           <strong className="lb-lap-time">{fmt(row.lapMs)}</strong><VerificationBadge verified={row.verified}/>
         </div>)}</div>
         <p className="lb-comparison-note">{detail.mine.lapMs===detail.driver.lapMs?'Equal lap times.':`${detail.driver.name} is ${abs(detail.mine.lapMs-detail.driver.lapMs)} ${detail.mine.lapMs>detail.driver.lapMs?'faster':'slower'} than your lap.`}</p>
       </>:detail.loading?<p className="lb-muted">Loading shared personal bests…</p>:detail.error?<p className="lb-error" role="alert">{detail.error}</p>:<>
         <p className="lb-muted lb-profile-count">{detail.data.total} eligible shared personal best{detail.data.total===1?'':'s'}</p>
         <div className="lb-profile-laps">{detail.data.laps.map(lap=><article key={JSON.stringify([lap.game,lap.car_class,lap.track,lap.conditions])} className="lb-profile-lap">
-          <div><small>{lap.game} · {lap.car_class}</small><strong>{lap.track}</strong><span>{lap.car} · {lap.conditions} · {platformLabel(lap.platform)}</span></div>
+          <div><small>{lap.game} · {lap.car_class}</small><strong>{lap.track}</strong><span>{lap.car} · {lap.conditions} · {platformLabel(lap)}</span></div>
           <div><strong className="lb-lap-time">{fmt(lap.lap_ms)}</strong><VerificationBadge verified={lap.verified}/></div>
         </article>)}</div>
         <Paging page={detail.data.page} pageSize={detail.data.pageSize} total={detail.data.total} onPage={next=>openProfile({driverId:detail.driverId,name:detail.name},next)}/>

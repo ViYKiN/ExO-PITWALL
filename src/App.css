@@ -1332,3 +1332,4 @@ button:focus-visible {
     white-space:normal;
   }
 }
+.hardware-settings{margin:12px 0;border:1px solid #353b45;border-radius:8px;background:#1a1e25;padding:0 14px}.hardware-settings summary{padding:13px 0;color:#eef2f7;font-weight:700;cursor:pointer}.hardware-settings[open] summary{border-bottom:1px solid #353b45;margin-bottom:12px}.hardware-settings .v5-grid{margin-bottom:12px}

@@ -10,6 +10,7 @@ import DriverProMembership from './DriverProMembership.jsx'
 import Membership,{SimulatorAvailability} from './Membership'
 import {MEMBERSHIP_PAGE,MEMBERSHIP_EVENT} from './proNavigation.js'
 import {simulatorOptions,validSimulatorEdit} from './simulatorAvailability.js'
+import {platformChoices,singleRegisteredPlatform,useDriverPlatforms} from './recordPlatform.js'
 import {accountRequiredPages,MemberAccessGate,useMemberAccess} from './MemberAccess'
 import MemberTeamHub from './MemberTeamHub'
 import {tabStorage,readChoice,saveChoice,captureTeamInvite,clearTeamInvite,inviteFromHash} from './teamNavigation'
@@ -79,6 +80,7 @@ function emptyForm() {
     setupType: 'Race',
     date: new Date().toLocaleDateString('en-CA'),
     notes: '',
+    platform: '',
   }
 }
 
@@ -207,6 +209,7 @@ function App() {
   },[])
   function dismissInvite(){clearTeamInvite(tabStorage(),window.location,window.history);setInviteToken(null)}
   const {id: cloudUser, restrictions} = useCloud()
+  const registeredPlatforms=useDriverPlatforms(cloudUser)
   const memberAccess = useMemberAccess(cloudUser)
   const verification = useLapVerification(page === 'Personal Bests' && memberAccess.allowed)
   const thresholdStaff = useThresholdStaff()
@@ -214,6 +217,7 @@ function App() {
   const [records, setRecords] = useCloudRecords(storageKey)
   const [journalRecords] = useCloudRecords("exo-journal-v1")
   const [form, setForm] = useState(emptyForm)
+  const [platformTouched,setPlatformTouched]=useState(false)
   const [editingId, setEditingId] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [filterGame, setFilterGame] = useState('All')
@@ -222,6 +226,11 @@ function App() {
   const [sort] = useState('track')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  useEffect(()=>{
+    if(!showForm||editingId||platformTouched)return
+    const suggested=singleRegisteredPlatform(form.game,registeredPlatforms)
+    if(suggested)setForm(previous=>previous.platform?previous:{...previous,platform:suggested})
+  },[registeredPlatforms,showForm,editingId,platformTouched,form.game])
 
   const bests = new Map()
 
@@ -318,7 +327,8 @@ chronologicalRecords.forEach(record => {
   }
 
   function startNewRecord() {
-    setForm(emptyForm())
+    setPlatformTouched(false)
+    setForm({...emptyForm(),platform:singleRegisteredPlatform(emptyForm().game,registeredPlatforms)})
     setEditingId(null)
     setError('')
     setMessage('')
@@ -434,6 +444,7 @@ async function uploadSetupPack(event) {
 
     const original = records.find(record => record.id === editingId)
     if(!validSimulatorEdit(form.game,original?.game)){setError('This simulator is coming soon.');return}
+    if(form.platform&&!platformChoices(form.game,original?.platform).includes(form.platform)){setError('Select a compatible platform or leave it unrecorded.');return}
     const newRecord = {
       ...form,
       car: form.car.trim(),
@@ -485,6 +496,7 @@ const nextRecords = [
   }
 
   function editRecord(record) {
+    setPlatformTouched(true)
     setForm({ ...emptyForm(), ...record })
     setEditingId(record.id)
     setError('')
@@ -717,6 +729,12 @@ const nextRecords = [
 
                 <form onSubmit={saveRecord}>
                   <div className="form-grid">
+                     <label>Platform (self-reported)
+                       <select value={form.platform||''} onChange={event=>{setPlatformTouched(true);updateForm('platform',event.target.value)}}>
+                         <option value="">Not recorded</option>
+                         {platformChoices(form.game,form.platform).map(p=><option key={p} value={p}>{p}</option>)}
+                       </select>
+                     </label>
                     <label>
                       Simulator
                       <select
@@ -1162,6 +1180,7 @@ const nextRecords = [
                       </div>
 
                       <div className="record-details">
+                        <span>Platform: {record.platform?`${record.platform} (self-reported)`:'Not recorded'}</span>
                         <span>{record.conditions}</span>
                         <span>{record.session}</span>
                         <span>{record.setupType && record.setupType !== 'Not recorded' ? record.setupType + ' Setup' : 'Setup not recorded'}</span>
@@ -1437,7 +1456,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : page === MEMBERSHIP_PAGE ? <Membership userId={cloudUser} returnPage={membershipReturn} onBack={()=>navigate(membershipReturn||'Dashboard')}/> : page === 'Race Strategy' ? null : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
+) : page === MEMBERSHIP_PAGE ? <Membership userId={cloudUser} returnPage={membershipReturn} onBack={()=>navigate(membershipReturn||'Dashboard')}/> : page === 'Race Strategy' ? null : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords} userId={cloudUser}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
             <p>This feature is currently under development.</p>

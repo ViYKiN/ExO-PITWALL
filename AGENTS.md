@@ -32,12 +32,20 @@ ExOPITWALL should prioritise race preparation over manually recording every raci
 
 ## Usage efficiency
 
-- Use the lowest practical reasoning effort for each task. Prefer lightweight models for routine changes.
-- Avoid unnecessary repository-wide scans, repeated tests, lengthy explanations and unrelated code changes.
-- Reuse existing components and established patterns.
-- Recommend increasing reasoning effort only when complex logic, security, database permissions or difficult debugging require it.
-- Keep completion reports concise.
-- Do not compromise security, correctness or required regression testing to save usage.
+- Always use the lowest capable model and reasoning level. Use Instant or the lowest reasoning level wherever supported.
+- Escalate only when complexity, security or database work requires it. Automatically return to the lower model afterwards if supported; otherwise advise Sean when to switch.
+- Avoid unnecessary file scans, repeated work, unrelated changes and lengthy reports.
+- Run focused tests during development and full regression tests at phase checkpoints.
+- Never compromise security or functionality to reduce usage.
+
+## Design and quality
+
+- Maintain the existing ExOPITWALL theme, colours and branding.
+- Ensure professional alignment, typography and spacing.
+- Prioritise mobile usability and reduce unnecessary scrolling.
+- Reuse existing components and styling.
+- Use the existing localhost:5174 preview rather than creating additional preview websites.
+- Visually inspect desktop and mobile changes before requesting approval.
 
 Follow [the approved roadmap](DEVELOPMENT-ROADMAP.md) for phase numbering and scope. The README contains an older plan. Wait for Sean's approval before starting Phase 1.
 
