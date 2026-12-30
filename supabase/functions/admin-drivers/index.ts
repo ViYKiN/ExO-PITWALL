@@ -44,7 +44,7 @@ Deno.serve(async req=>{
     if(raw.length>8192)return reply("Request is too large.",413);
     let b:any;
     try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
-    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide"].includes(b.action))return reply("Invalid request.",400);
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide","coach_reports","coach_add_answer","coach_resolve"].includes(b.action))return reply("Invalid request.",400);
 
     // Read live Discord membership/roles on EVERY call. No browser supplied
     // permission, role or staff identity is trusted.
@@ -72,6 +72,25 @@ Deno.serve(async req=>{
     if(rank<1)return reply("Staff access required.",403);
     const role=roleNames[3-rank], actorName=clean(member.nick||member.user.global_name||member.user.username,80)||"Pitwall staff";
     if(b.action==="access")return reply("Staff access confirmed.",200,{role,canRestrict:rank>=2});
+    if(b.action==="coach_reports"){
+      const rows=await db.from("race_coach_reports").select("id,kind,question,answer_key,reason,created_at,reviewed_at").order("created_at",{ascending:false}).limit(50);
+      if(rows.error)return reply("Could not load coach reports.",503);
+      return reply("OK",200,{result:rows.data});
+    }
+    if(b.action==="coach_add_answer"){
+      const question=clean(b.question,200),answer=clean(b.answer,2000),source=clean(b.source,500);
+      const aliases=Array.isArray(b.aliases)?b.aliases.map((value:unknown)=>clean(value,100)).filter(Boolean):[];
+      if(question.length<5||answer.length<20||aliases.length<1||aliases.length>10||aliases.some((value:string)=>value.length<3)||!/^https:\/\/[^\s]+$/.test(source))return reply("Question, answer, search phrases and an HTTPS source are required.",400);
+      const inserted=await db.from("race_coach_custom_answers").insert({question,answer,aliases,source}).select("id").single();
+      if(inserted.error)return reply("Could not add coach answer.",503);
+      return reply("Answer added.",200,{result:inserted.data});
+    }
+    if(b.action==="coach_resolve"){
+      if(!uuid(b.reportId))return reply("Select a valid report.",400);
+      const updated=await db.from("race_coach_reports").update({reviewed_at:new Date().toISOString()}).eq("id",b.reportId).is("reviewed_at",null).select("id").single();
+      if(updated.error)return reply("Could not resolve coach report.",503);
+      return reply("Report resolved.",200,{result:updated.data});
+    }
 
     async function result(fn:string,args:Record<string,unknown>){
       const r=await db.rpc(fn,args);

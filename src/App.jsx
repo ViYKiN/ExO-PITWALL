@@ -33,6 +33,7 @@ import './App.css'
 import OpenSourceNotice from './OpenSourceNotice'
 import CommunityWelcome from './CommunityWelcome'
 import SetupComparison from './SetupComparison'
+import RaceCoach from './RaceCoach'
 
 const sections = [
   { icon: '⏱', name: 'Personal Bests', label: 'Driver Records', description: 'Personal bests and driver journal' },
@@ -40,6 +41,7 @@ const sections = [
   { icon: '👤', name: 'Drivers', description: 'Explore member-only driver profiles' },
   { icon: '⛽', name: 'Race Strategy', description: 'Calculate fuel, tyres and pit stops' },
   { icon: '🔧', name: 'Setup Garage', description: 'Import, store and compare setups' },
+  { icon: '🎯', name: 'Race Coach', description: 'Scripted ACC console coaching for PRO drivers' },
   { icon: '📊', name: 'Performance', description: 'Track your driving improvements' },
   { icon: '⚙️', name: 'Hardware', description: 'Manage your sim racing equipment' },
   { icon: '👥', name: 'Team Hub', description: 'Connect with your teammates' },
@@ -216,7 +218,8 @@ function App() {
   const thresholdStaff = useThresholdStaff()
   const [adminTool, setAdminTool] = useState(null)
   const [records, setRecords] = useCloudRecords(storageKey)
-  const [journalRecords] = useCloudRecords("exo-journal-v1")
+  const [allJournalRecords] = useCloudRecords("exo-journal-v1")
+  const journalRecords=allJournalRecords.filter(row=>row.kind!=='coach_note')
   const [form, setForm] = useState(emptyForm)
   const [platformTouched,setPlatformTouched]=useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -624,7 +627,7 @@ const nextRecords = [
 
         {page==='Dashboard'&&cloudUser&&<WarningNotice restrictions={restrictions}/>}
         {page==='Team Hub'&&inviteToken&&!memberAccess.allowed&&<section className="panel"><h2>Team invitation received</h2><p>Sign in or register to review your invitation. If email confirmation opens another tab, reopen the original invitation link afterwards.</p><button type="button" className="secondary-button" onClick={dismissInvite}>Dismiss invitation</button></section>}
-        {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
+        {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Race Coach' ? <RaceCoach userId={cloudUser} onBack={()=>navigate('Dashboard')}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
           <>
             <section className="welcome">
               <div className="eyebrow">DRIVER OVERVIEW</div>

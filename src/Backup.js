@@ -14,6 +14,10 @@ export function validateBackup(raw){
  if(data[k].length>20000)throw Error('Too many records in backup.');
  const ids=new Set();result[k]=data[k].map(r=>{
  if(!obj(r)||!required(r.id)||ids.has(r.id)||!required(r.game)||!Object.hasOwn(games,r.game))throw Error('Invalid or duplicate record in backup.');ids.add(r.id);
+ if(i===1&&r.kind==='coach_note'){
+  if(r.game!=='Assetto Corsa Competizione'||!required(r.question)||!required(r.answer)||r.question.length>500||r.answer.length>2000||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!num(r.createdAt))throw Error('Invalid Race Coach journal note.');
+  return {id:r.id,kind:'coach_note',game:r.game,question:r.question,answer:r.answer,date:r.date,createdAt:r.createdAt};
+ }
  const allowed=i===2?['id','name','brand','model','game','platform','pedals','rim','settings','notes','createdAt']:['id','game','carClass','car','track','conditions','session','date','lap','milliseconds','createdAt','setupType','ambient','trackTemp','sector1','sector2','sector3','duration','laps','start','finish','notes','adjustments','improve','rating'];
  const clean={};for(const field of allowed){if(!Object.hasOwn(r,field))continue;const v=r[field];if(field==='settings'){if(!obj(v)||Object.entries(v).some(([a,b])=>!required(a)||!str(b)||['__proto__','constructor','prototype'].includes(a)))throw Error('Invalid hardware settings.');clean[field]={...v};}else{if(!str(v)&&!(typeof v==='number'&&Number.isFinite(v)))throw Error('Invalid record field.');clean[field]=v;}}
  if(i===2){if(!required(r.name)||!required(r.brand)||!required(r.model)||!obj(r.settings))throw Error('Invalid hardware profile.');}

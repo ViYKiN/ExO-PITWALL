@@ -1,6 +1,6 @@
 ﻿# ExOPITWALL V5 development roadmap
 
-Approved checkpoint ecffd10 on branch v5-development. Verification below refers to that checkpoint.
+Phases 1–7 are approved on branch v5-development. Phase 7 is approved for a local checkpoint on 30 December 2026. No release or hosted database change is approved.
 
 ## Product direction
 
@@ -92,13 +92,9 @@ Approved by Sean on 30 December 2026. The existing uploaded Setup Garage files c
 - Include an option to show differences only.
 - Prevent misleading comparisons between incompatible setups.
 
-### Final release preparation — pending
+### Phase 7 — PRO Race Coach (complete)
 
-- Apply the Phase 4 driver identity migration to the hosted database only during approved deployment preparation, then verify profile loading, identity locking and authorised support changes.
-- Apply the self-reported Personal Best platform migration after the existing leaderboard and member access migrations; verify reported and evidence platforms remain separate.
-- Run hosted integration checks with existing accounts, saved records, verification decisions, private support tickets, leaderboard visibility and PRO entitlements. Keep production data intact.
-
-### Phase 7 — PRO Race Coach
+Approved by Sean on 30 December 2026. The local implementation uses a scripted knowledge bank with 360 distinct topic and situation responses, individual PRO gating, private reports, staff review and Driver Journal saving. Its database migration has passed a local rollback fixture and remains unapplied to the hosted database.
 - Build a rule-based coaching system without requiring an external AI service.
 - Support natural-language questions using predefined, reviewed answers.
 - Cover driving techniques, braking, cornering, consistency, car handling, tyres, setups, circuits and race preparation.
@@ -108,9 +104,18 @@ Approved by Sean on 30 December 2026. The existing uploaded Setup Garage files c
 - Allow staff to review and expand the knowledge base.
 - Allow useful coaching responses to be saved in the Driver Journal.
 
+### Final release preparation — pending
+
+- Apply the Phase 4 driver identity migration to the hosted database only during approved deployment preparation, then verify profile loading, identity locking and authorised support changes.
+- Apply the self-reported Personal Best platform migration after the existing leaderboard and member access migrations; verify reported and evidence platforms remain separate.
+- Apply the Phase 7 Race Coach knowledge bank and private report migration only during approved release preparation; verify individual PRO access, report privacy and authorised staff review on the hosted service.
+- Confirm the installation order of all pending migrations and preserve existing accounts, records, verification decisions and permissions.
+- Run hosted integration checks with existing accounts, saved records, verification decisions, private support tickets, leaderboard visibility, PRO entitlements and Race Coach reporting. Keep production data intact.
+- Complete the approved release checklist, including source revision, signed-out links and deployment checks, before any push or deployment.
+
 ## Existing verification
 
-The checkpoint previously passed 82 automated tests, the production build, local team-capacity SQL rollback tests and a concurrent admission test. The team-capacity migration has been tested locally but has not been approved for production deployment.
+At the Phase 6 checkpoint, 97 regression tests passed. Phase 7 passed four focused tests, the local Race Coach SQL rollback fixture and a production build. Desktop and mobile layouts were visually inspected. These checks were completed before Phase 7 approval and were not repeated for this checkpoint.
 
 Test commands:
 - npx.cmd --yes --package=node@24 node --test

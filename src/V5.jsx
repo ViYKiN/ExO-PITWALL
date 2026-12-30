@@ -123,6 +123,7 @@ function SessionCard({r,edit,remove}) {
 }
 function CircuitSearch({value,onChange}){const [open,O]=useState(false);const ref=useRef(null);useEffect(()=>{const close=e=>{if(!ref.current?.contains(e.target))O(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[]);return <div className="v5-field" ref={ref}><span>Search circuits</span><div className="benchmark-picker"><input aria-label="Search circuits" value={value} placeholder="All Circuits" onFocus={()=>O(true)} onClick={()=>O(true)} onChange={e=>{onChange(e.target.value);O(true)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}/><button type="button" className="benchmark-toggle" aria-label="Show all circuits" aria-expanded={open} onClick={()=>O(!open)}>▾</button>{open&&<div className="search-dropdown"><button type="button" onClick={()=>{onChange('');O(false)}}>All Circuits</button>{[...accTracks].sort((a,b)=>a.localeCompare(b)).filter(t=>t.toLowerCase().includes(value.toLowerCase())||accTracks.includes(value)).map(t=><button type="button" key={t} onClick={()=>{onChange(t);O(false)}}>{t}</button>)}</div>}</div></div>}
 export function Journal({records,persist,userId}){const [rows,save]=useCloudRecords('exo-journal-v1');const [f,S]=useState(journalInitial);const [edit,E]=useState(null);const [notice,N]=useState(null);const registeredPlatforms=useDriverPlatforms(userId);const u=x=>{N(null);S(o=>({...o,...x}))};
+  const sessions=rows.filter(row=>row.kind!=='coach_note'),coachNotes=rows.filter(row=>row.kind==='coach_note')
   useEffect(()=>{if(!edit)S(o=>o.platform?o:{...o,platform:singleRegisteredPlatform(o.game,registeredPlatforms)})},[registeredPlatforms,edit])
  useEffect(() => {
    if (!notice || notice.error) return
@@ -159,7 +160,7 @@ export function Journal({records,persist,userId}){const [rows,save]=useCloudReco
    editor.current.scrollIntoView({block:"start"})
  };
  return <>
- <Stats items={[["Total sessions",rows.length],["Laps completed",rows.reduce((a,r)=>a+positiveNumber(r.laps),0)],["Total Driving Time",drivingTime(rows)]]}/>
+  <Stats items={[["Total sessions",sessions.length],["Laps completed",sessions.reduce((a,r)=>a+positiveNumber(r.laps),0)],["Total Driving Time",drivingTime(sessions)]]}/>
  <p>Use the journal when you want to review a session. You can save notes without a lap time, or record a lap without writing notes.</p>
  <details className="panel v5-panel journal-editor" ref={editor}>
    <summary>{edit ? 'Edit journal entry' : '+ Add journal entry'}</summary>
@@ -173,8 +174,8 @@ export function Journal({records,persist,userId}){const [rows,save]=useCloudReco
    <p>{notice.text}</p><button type="button" aria-label="Dismiss" onClick={()=>N(null)}>×</button>
  </div>}
  <Panel title="Session History">
-   {!rows.length && <p>No sessions recorded yet.</p>}
-   {[...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.createdAt-a.createdAt).map(r =>
+    {!sessions.length && <p>No sessions recorded yet.</p>}
+    {[...sessions].sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.createdAt-a.createdAt).map(r =>
      <SessionCard key={r.id} r={r} remove={()=>remove(r.id)} edit={()=>{
        S({...journalInitial(),...r})
        E(r.id)
@@ -184,6 +185,7 @@ export function Journal({records,persist,userId}){const [rows,save]=useCloudReco
      }}/>
    )}
  </Panel>
+  {coachNotes.length>0&&<Panel title="Saved Race Coach Answers">{[...coachNotes].sort((a,b)=>b.createdAt-a.createdAt).map(note=><article className="v5-item" key={note.id}><strong>{note.question}</strong><p>{note.answer}</p><button type="button" className="secondary-button" onClick={()=>{if(confirm('Delete saved answer?'))save(rows.filter(row=>row.id!==note.id))}}>Delete</button></article>)}</Panel>}
  </>
 }
 const strategyInitial=()=>({...initial,duration:'80',lap:'1:23.500',fuel:'',tank:tankFor(initial.car),reserve:'1',formation:'Short',stops:'2',refuel:'Yes',fuelStanding:'No',tyres:'Yes',window:'No',open:'10',close:'70',category:'Solo Race',drivers:'2',swaps:'1',max:'0'})
@@ -304,7 +306,8 @@ function BenchmarkDirectory(){
 }
 export function Performance({records}){
  const [tab,T]=useState('Overview');
- const [journal]=useCloudRecords('exo-journal-v1');
+  const [allJournal]=useCloudRecords('exo-journal-v1');
+  const journal=allJournal.filter(row=>row.kind!=='coach_note');
  return <><div style={{maxWidth:1100}}><Tabs items={['Overview','Pace','Benchmarks']} value={tab} onChange={T}/></div>
  {tab==='Overview'?<PerformanceOverview records={records} journal={journal}/>:tab==='Pace'?<><Panel title="Performance"><PaceRating records={records}/></Panel><PaceHistory journal={journal}/></>:<BenchmarkDirectory/>}
  </>

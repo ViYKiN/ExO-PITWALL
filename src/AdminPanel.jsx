@@ -2,6 +2,7 @@ import {ThresholdManagement} from './ThresholdManagement'
 import DriverManagement from './DriverManagement'
 import TeamLogoReports from './TeamLogoReports'
 import ProfilePictureReports from './ProfilePictureReports'
+import RaceCoachAdmin from './RaceCoachAdmin'
 import './AdminPanel.css'
 
 // Only tools with an implemented permission check are registered here.
@@ -19,6 +20,7 @@ const categories = [
     {id:'drivers',title:'Driver Directory',description:'View driver profiles, verification history and manage restrictions.',icon:'♟',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="drivers"/>},
     {id:'driver-activity',title:'Staff Activity Log',description:'Review website restriction actions and reasons.',icon:'≡',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="activity"/>}
   ]},
+  {name:'Race Coach',tools:[{id:'race-coach-review',title:'Race Coach Review',description:'Review private member reports and add sourced coaching answers.',icon:'◎',allowed:staff=>staff.allowed,render:()=> <RaceCoachAdmin/>}]},
 ]
 
 export default function AdminPanel({staff, selected, onSelect}) {

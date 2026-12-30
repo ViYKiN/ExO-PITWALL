@@ -9,7 +9,7 @@ const descriptions={
  'Team Hub':'Create, discover and manage racing teams.',
  'Lap Verification':'Submit eligible laps for verification and track your requests.',
 }
-export const accountRequiredPages=new Set(['Leaderboards','Drivers','Team Hub'])
+export const accountRequiredPages=new Set(['Leaderboards','Drivers','Team Hub','Race Coach'])
 export function useMemberAccess(userId){
  const [result,setResult]=useState({id:null,status:'checking'})
  const seq=useRef(0)
