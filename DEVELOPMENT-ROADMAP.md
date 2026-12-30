@@ -84,7 +84,9 @@ Approved by Sean for a local checkpoint on 30 December 2026. Includes the accoun
 - Place Delete Account in red beneath Sign Out.
 - Preserve all existing account deletion safeguards.
 
-### Phase 6 — PRO Setup Comparison
+### Phase 6 — PRO Setup Comparison (complete)
+
+Approved by Sean on 30 December 2026. The existing uploaded Setup Garage files can be compared under the existing individual PRO entitlement; standard viewing and uploads remain free.
 - Compare saved setups side by side.
 - Highlight differences.
 - Include an option to show differences only.

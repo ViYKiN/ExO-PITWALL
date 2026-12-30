@@ -32,6 +32,7 @@ import { games, getCars, getTracks } from './simData'
 import './App.css'
 import OpenSourceNotice from './OpenSourceNotice'
 import CommunityWelcome from './CommunityWelcome'
+import SetupComparison from './SetupComparison'
 
 const sections = [
   { icon: '⏱', name: 'Personal Bests', label: 'Driver Records', description: 'Personal bests and driver journal' },
@@ -1380,7 +1381,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : page === 'Setup Garage' ? (
+) : page === 'Setup Garage' ? (<>
   <section className="panel setup-selection">
     <div className="panel-heading">
       <h2>ACC / SETUP VIEWER</h2>
@@ -1456,6 +1457,8 @@ const nextRecords = [
   </div>
 )}
   </section>
+  <SetupComparison packs={setupPacks} userId={cloudUser}/>
+  </>
 ) : page === MEMBERSHIP_PAGE ? <Membership userId={cloudUser} returnPage={membershipReturn} onBack={()=>navigate(membershipReturn||'Dashboard')}/> : page === 'Race Strategy' ? null : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords} userId={cloudUser}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
