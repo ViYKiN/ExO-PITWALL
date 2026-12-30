@@ -101,6 +101,8 @@ nav button.active {
   margin: 0 auto;
 }
 
+.local-test-banner{margin-bottom:18px;padding:9px 12px;border:1px solid #00d4ff80;border-radius:6px;background:#00d4ff12;color:#00d4ff;font-size:12px;font-weight:700;letter-spacing:.05em;text-align:center}
+
 header {
   display: flex;
   align-items: center;

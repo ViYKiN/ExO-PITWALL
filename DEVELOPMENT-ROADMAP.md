@@ -131,6 +131,22 @@ Approved by Sean on 30 December 2026. The local implementation uses a scripted k
 - The new Team Hub migration and its dependencies require release installation-order review and hosted integration tests with real accounts, permissions, invitations, expiry and renewal. No hosted migration has been applied.
 - Current production build and 112 local Node 26 tests pass. One existing private-ticket test harness requires Node 24 TypeScript transform support; the Node 24 package launcher was unavailable in this environment. The local database fixtures and rendered desktop/mobile previews passed. Verified ACC console numeric ranges and a complete rendered audit of every website control remain release review items; unverified values were not invented. Final approval remains pending.
 
+### Approved Setup Comparison and isolated preview checkpoint — 30 December 2026
+
+- Sean approved the converted Setup Comparison data, then approved the separate Setup A/B visual design and the four-wheel 2×2 layout. Wheel groups stack on mobile. The two ACC files in `tests-setups/` are local-only and ignored by Git.
+- The focused comparison checks passed against both supplied ACC files; the production build passed. The existing `localhost:5174` preview returned HTTP 200. Browser automation was unavailable, so the visual acceptance above is Sean's manual review.
+- The local preview uses the isolated Supabase Auth and REST services through `scripts/local-v5-preview-proxy.mjs`. Its CORS headers permit `localhost:5174` and `127.0.0.1:5174`; external Edge functions stay disabled unless explicitly configured. `VITE_LOCAL_TEST` displays the local-only banner. `.env.local`, test credentials and `tests-setups/` stay outside Git.
+- Isolated database permission repair, for reproducibility: the PostgREST `authenticator` role inherits `anon`, `authenticated` and `service_role`, and has `USAGE` on `public`. The `authenticated` role can execute `public.exo_team_state()` and `public.exo_team_detail(uuid)` but cannot directly `SELECT` `public.exo_teams` or `public.exo_team_members`; `service_role` retains its required access. Verify these grants on the isolated clone after migrations before testing Team Hub. Do not copy test role grants into a hosted migration without a separate permissions review.
+- Test-only leaderboard fixture in isolated database `exo_team_test_v5_app_1230`: `lap_verification_thresholds` has `Assetto Corsa Competizione / GT3 / Brands Hatch / Dry / 82200 ms`. This value supports local leaderboard eligibility checks only; it is not an approved production verification threshold and must not be migrated to hosted data.
+
+### Concise final release checklist
+
+- [ ] Review dependency order and apply all approved V5 hosted migrations, including identity, leaderboard/platform, Team Hub ownership and membership, public pace badge, Race Coach and private support/reporting changes. Take a backup and preserve accounts, records, verification and permissions.
+- [ ] Verify RLS, direct database requests, identity lock, staff ticket authorization, PRO gates, team limits and private data access with guest, BASIC, PRO and staff accounts.
+- [ ] Run hosted integration checks for existing records, Personal Bests, leaderboards, backups, Team Hub, support tickets, Race Coach and Setup Garage; review real console conversions and mobile layouts.
+- [ ] Configure and verify Discord role sync, schedule, permission scope, failure handling and live integration without using the isolated preview credentials.
+- [ ] Complete source/licensing and commercial checks, set the exact `VITE_SOURCE_REVISION`, verify signed-out links, run release regression and production build, then seek approval for push and deployment.
+
 ### Final release preparation — pending
 
 - Review and approve the Hardware Garage catalogue, BASIC/PRO Performance split and updated membership comparison. Install the public Pace Rating badge migration only during approved release preparation; it exposes ratings only for published profiles with leaderboard sharing enabled.

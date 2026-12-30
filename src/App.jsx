@@ -33,6 +33,7 @@ import './App.css'
 import OpenSourceNotice from './OpenSourceNotice'
 import CommunityWelcome from './CommunityWelcome'
 import SetupComparison from './SetupComparison'
+import SetupValues from './SetupValues.jsx'
 import RaceCoach from './RaceCoach'
 import MembershipModal from './MembershipModal'
 import {useDriverPro} from './ProAccess'
@@ -113,20 +114,6 @@ function recordKey(record) {
 const setupCornerLabels = {
   leftFront: 'LEFT FRONT', rightFront: 'RIGHT FRONT',
   leftRear: 'LEFT REAR', rightRear: 'RIGHT REAR',
-}
-
-function SetupValues({ heading, rows, className = "" }) {
-  return (
-    <div className={`setup-tyre-card ${className}`}>
-      <h3>{heading}</h3>
-      {rows.map(([label, value, unit = '']) => (
-        <div className="setup-value-row" key={label}>
-          <span>{label}</span>
-          <strong>{value == null ? 'Unverified' : `${value}${unit}`}</strong>
-        </div>
-      ))}
-    </div>
-  )
 }
 
 function MechanicalGripTab({ setup }) {
@@ -611,6 +598,7 @@ const nextRecords = [
       </div>
 
       <main className="main">
+        {import.meta.env.VITE_LOCAL_TEST === 'true' && <div className="local-test-banner" role="status">LOCAL V5 TEST ENVIRONMENT · Isolated Supabase data · External services disabled</div>}
         <header>
           <div>
             <div className="eyebrow">SIM RACING MANAGEMENT</div>

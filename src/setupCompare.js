@@ -1,20 +1,27 @@
-const groups={basicSetup:{tyres:'Tyres',alignment:'Alignment',electronics:'Electronics',strategy:'Fuel and strategy'},advancedSetup:{mechanicalBalance:'Mechanical grip',dampers:'Dampers',aeroBalance:'Aerodynamics',drivetrain:'Drivetrain'}}
-const corners=['Left front','Right front','Left rear','Right rear']
-const label=key=>key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\b\w/g,c=>c.toUpperCase())
-const cornerFields=new Set(['tyrePressure','camber','toe','wheelRate','bumpStopRateUp','bumpStopWindow','bumpSlow','bumpFast','reboundSlow','reboundFast','brakeDuct','rideHeight'])
-const pathLabel=path=>path.split('.').map((part,index,all)=>/^\d+$/.test(part)
- ?cornerFields.has(all[index-1])?corners[Number(part)]||`Item ${Number(part)+1}`:`Item ${Number(part)+1}`
- :label(part)).join(' · ')
-function flatten(node,prefix='',out=[],depth=0){
- if(depth>10||out.length>1200)throw Error('Setup contains too many settings to compare.')
- if(Array.isArray(node)){node.forEach((item,i)=>flatten(item,prefix?`${prefix}.${i}`:String(i),out,depth+1));return out}
- if(node&&typeof node==='object'){
-  for(const [key,value] of Object.entries(node))flatten(value,prefix?`${prefix}.${key}`:key,out,depth+1)
-  return out
- }
- if(node===null||!['number','string','boolean'].includes(typeof node))return out
- out.push({key:prefix,label:pathLabel(prefix),value:node})
- return out
+import {convertTyres,convertToe,convertCamber,convertCaster,convertElectronics,convertFuelStrategy,convertMechanicalGrip,convertDampers,convertAero} from './setupEngine/accConverter.js'
+
+const corners=[['LEFT FRONT','leftFront'],['RIGHT FRONT','rightFront'],['LEFT REAR','leftRear'],['RIGHT REAR','rightRear']]
+const row=(label,value,unit='',precision=null,display=null)=>({label,value,unit,precision,display:display??(value==null?'Unverified':`${value}${unit}`)})
+const card=(heading,rows)=>({heading,rows})
+
+// Mirror the fields and formatting shown by Setup Viewer; never enumerate raw JSON.
+export function setupViewerGroups(setup){
+ const t=convertTyres(setup),toe=convertToe(setup),camber=convertCamber(setup),caster=convertCaster(setup)
+ const e=convertElectronics(setup),f=convertFuelStrategy(setup),m=convertMechanicalGrip(setup),d=convertDampers(setup),a=convertAero(setup)
+ const tyres=corners.map(([heading,key])=>card(heading,[
+  row('Tyre Pressure',t?.[key],' PSI',1,`${t?.[key]?.toFixed(1)??'Unavailable'} PSI`),
+  row('Toe',toe?.[key],'°',2,toe?.[key]==null?'Unverified':`${toe[key].toFixed(2).replace('-', '−')}°`),
+  row('Camber',camber?.[key],'°',1,camber?.[key]==null?'Unverified':`${camber[key].toFixed(1).replace('-', '−')}°`),
+  ...(key==='leftFront'||key==='rightFront'?[row('Caster',caster?.[key],'°',1,caster?.[key]==null?'Unverified':`${caster[key].toFixed(1)}°`)]:[]),
+ ]))
+ const electronics=card('ELECTRONICS',[row('Traction Control',e?.tractionControl),row('ABS',e?.abs),row('ECU Map',e?.ecuMap),row('Telemetry Laps',e?.telemetryLaps),row('Traction Control 2',e?.tractionControl2)])
+ const fuel=card('FUEL & STRATEGY',[row('Fuel',f?.fuel,' L'),row('Tyre Compound',f?.tyreCompound),row('Tyre Set',f?.tyreSet),row('Front Brake Pads',f?.frontBrakePads),row('Rear Brake Pads',f?.rearBrakePads),row('Fuel Per Lap',f?.fuelPerLap,' L',1)])
+ const front=card('FRONT',[row('Front Anti-Roll Bar',m?.frontARB),row('Brake Power',m?.brakePower,'%'),row('Brake Bias',m?.brakeBias,'%'),row('Steer Ratio',m?.steerRatio)])
+ const suspension=(m?.suspension??[]).map(w=>card(corners.find(([,key])=>key===w.corner)?.[0]??w.corner,[row('Wheel Rate',w.wheelRate,' N/m'),row('Bumpstop Rate',w.bumpstopRate),row('Bumpstop Range',w.bumpstopRange)]))
+ const rear=card('REAR',[row('Rear Anti-Roll Bar',m?.rearARB),row('Differential Preload',m?.differentialPreload,' Nm')])
+ const dampers=d.map(w=>card(corners.find(([,key])=>key===w.corner)?.[0]??w.corner,[row('Bump',w.bump),row('Fast Bump',w.fastBump),row('Rebound',w.rebound),row('Fast Rebound',w.fastRebound)]))
+ const aero=[card('REAR',[row('Ride Height',a?.rearRideHeight,' mm'),row('Rear Wing',a?.rearWing),row('Brake Ducts',a?.rearBrakeDuct)]),card('FRONT',[row('Ride Height',a?.frontRideHeight,' mm'),row('Brake Ducts',a?.frontBrakeDuct)])]
+ return [{title:'Tyres',cards:tyres},{title:'Electronics',cards:[electronics]},{title:'Fuel & Strategy',cards:[fuel]},{title:'Mechanical Grip',cards:[front,...suspension,rear]},{title:'Dampers',cards:dampers},{title:'Aero',cards:aero}]
 }
 export function compatibleSetups(left,right){
  if(!left||!right||typeof left.carName!=='string'||!left.carName.trim()||left.carName!==right.carName)return 'Choose setups for the same car.'
@@ -22,20 +29,22 @@ export function compatibleSetups(left,right){
  if(!left.basicSetup||!right.basicSetup||!left.advancedSetup||!right.advancedSetup)return 'Both files must contain complete ACC setups.'
  return ''
 }
+function difference(left,right){
+ if(left.display===right.display)return '—'
+ const before=Number(left.value),after=Number(right.value)
+ if(left.value==null||right.value==null||left.value===''||right.value===''||!Number.isFinite(before)||!Number.isFinite(after))return 'Changed'
+ const precision=left.precision??right.precision??Math.min(3,Math.max((String(left.value).split('.')[1]??'').length,(String(right.value).split('.')[1]??'').length))
+ const delta=Number((after-before).toFixed(precision))
+ if(delta===0)return 'Changed'
+ return `${delta>0?'+':'−'}${Math.abs(delta).toFixed(precision)}${left.unit}`
+}
 export function compareSetups(left,right){
  const error=compatibleSetups(left,right)
  if(error)return {error,groups:[]}
- const result=[]
- for(const [section,subgroups] of Object.entries(groups))for(const [key,title] of Object.entries(subgroups)){
-  const a=new Map(flatten(left[section]?.[key]).map(row=>[row.key,row]))
-  const b=new Map(flatten(right[section]?.[key]).map(row=>[row.key,row]))
-  const rows=[...new Set([...a.keys(),...b.keys()])].sort().map(path=>{
-   const before=a.get(path)?.value,after=b.get(path)?.value
-   const changed=before!==after
-   const difference=typeof before==='number'&&typeof after==='number'&&Number.isFinite(before)&&Number.isFinite(after)?after-before:null
-   return {key:path,label:a.get(path)?.label||b.get(path)?.label||path,left:before,right:after,changed,difference}
-  })
-  if(rows.length)result.push({key:`${section}.${key}`,title,rows})
- }
- return {error:'',groups:result}
+ const before=setupViewerGroups(left),after=setupViewerGroups(right)
+ const groups=before.map((group,index)=>({title:group.title,key:group.title,cards:group.cards.map((source,cardIndex)=>({
+  heading:source.heading,key:`${group.title}:${cardIndex}`,
+  rows:source.rows.map((item,rowIndex)=>{const target=after[index].cards[cardIndex].rows[rowIndex];return {key:`${cardIndex}:${item.label}`,label:item.label,left:item.display,right:target.display,changed:item.display!==target.display,difference:difference(item,target)}})
+ }))}))
+ return {error:'',groups}
 }
