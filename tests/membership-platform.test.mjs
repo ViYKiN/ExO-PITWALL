@@ -82,9 +82,10 @@ test('new-entry forms use availability rules without changing historical filters
 test('membership comparison keeps free team participation and no separate team subscription',()=>{
  const m=source('src/Membership.jsx')
  assert.match(m,/Create, join and manage a team',true,true/)
+ assert.match(m,/Maximum total team memberships',TEAM_MEMBERSHIP_LIMITS.BASIC,TEAM_MEMBERSHIP_LIMITS.PRO/)
  assert.match(m,/View completed race plans shared with your team',true,true/)
- assert.match(m,/Build, edit and recalculate advanced race plans',false,true/)
- assert.match(m,/does not unlock PRO on another account/)
+ assert.match(m,/Build advanced race plans with your own PRO membership',false,true/)
+ assert.match(m,/joining a PRO-owned team does not grant PRO/)
  assert.match(m,/useDriverPro\(userId\)/)
  assert.doesNotMatch(m,/checkout|payment_link|Team PRO/)
 })

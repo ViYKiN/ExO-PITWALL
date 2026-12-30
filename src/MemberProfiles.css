@@ -24,6 +24,8 @@
 .mp-identity small{font-size:13px;color:#9ba8b6}
 .mp-identity-large .mp-avatar{width:84px;height:84px;flex-basis:84px;font-size:29px}
 .mp-identity-large strong{font-size:28px}
+.mp-pace-badge{justify-self:start;padding:6px 10px;border:1px solid currentColor;border-radius:6px;font-weight:800;font-size:12px;background:#101216}
+.mp-pace-badge.rank-alien{color:#00d4ff}.mp-pace-badge.rank-platinum{color:#e0e8f2}.mp-pace-badge.rank-gold{color:#e9bd50}.mp-pace-badge.rank-silver{color:#a9b5c5}.mp-pace-badge.rank-bronze{color:#bc895c}
 .mp-fields{margin:0;display:grid;gap:10px}
 .mp-fields>div{display:grid;gap:4px}
 .mp-fields dt{font-size:12px;color:#9ba8b6}

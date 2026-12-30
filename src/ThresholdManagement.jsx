@@ -3,6 +3,8 @@ import {supabase} from './supabase'
 import {useCloud} from './Cloud'
 import {games, getTracks} from './simData'
 import {formatThresholdTime, parseThresholdTime, thresholdTimeParts, updateThresholdTimePart} from './lapThresholds'
+import communityBenchmarks from './communityBenchmarks.json'
+import {cutoffTime,RANK_LIMITS} from './performance.js'
 import './ThresholdManagement.css'
 
 async function thresholdAction(body) {
@@ -99,6 +101,7 @@ export function ThresholdManagement({staff}) {
     (conditionFilter === 'All' || row.conditions === conditionFilter) &&
     (enabledFilter === 'All' || (enabledFilter === 'Enabled' ? row.enabled : !row.enabled)) &&
     `${row.game} ${row.car_class} ${row.track}`.toLowerCase().includes(search.trim().toLowerCase()))
+  const suggestions=Object.entries(communityBenchmarks.benchmarks).flatMap(([carClass,tracks])=>Object.entries(tracks).filter(([,time])=>Number.isSafeInteger(time)).map(([track,time])=>({game:'Assetto Corsa Competizione',carClass,track,conditions:'Dry',time:formatThresholdTime(cutoffTime(time,RANK_LIMITS[0]))}))).filter(row=>!(list.rows||[]).some(existing=>existing.game===row.game&&existing.car_class===row.carClass&&existing.track===row.track&&existing.conditions===row.conditions))
   const startEdit = row => {
     if (locked.current) return
     setForm({id:row.id,revision:row.revision,game:row.game,carClass:row.car_class,track:row.track,
@@ -137,6 +140,7 @@ export function ThresholdManagement({staff}) {
   </section>
 
   return <div className="threshold-workspace">
+    <section className="panel threshold-panel"><h2>Suggested ALIEN thresholds</h2><p>Provisional dry ACC console references from ExOPITWALL Community Benchmarks. Review each suggestion before saving. Existing manual thresholds are never replaced, and a fast lap still requires the normal proof and staff review.</p><p>{suggestions.length} combinations without a configured threshold.</p><div className="threshold-suggestions">{suggestions.map(row=><div className="v5-item" key={row.carClass+row.track}><span>{row.carClass} · {row.track} · {row.time}</span><button type="button" className="secondary-button" onClick={()=>{setForm({id:null,revision:null,...row,enabled:true});setError('');setNotice('Review this provisional limit, then save it if appropriate.');editor.current?.scrollIntoView({behavior:'smooth',block:'start'})}}>Review</button></div>)}</div></section>
     <section ref={editor} className="panel threshold-panel">
       <div className="panel-heading threshold-heading">
         <div><h2>{editing ? 'Edit verification threshold' : 'Add verification threshold'}</h2>

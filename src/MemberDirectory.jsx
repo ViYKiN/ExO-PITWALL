@@ -4,6 +4,7 @@ import DriverProMembership,{DriverProBadge} from './DriverProMembership.jsx'
 import {supabase} from './supabase'
 import PublicDriverLaps,{InviteFromProfile} from './PublicDriverLaps'
 import {MemberPictureReport} from './ProfilePictureReports'
+import PublicPaceBadge from './PublicPaceBadge'
 import './MemberProfiles.css'
 
 export function openMemberAccount(mode='login'){
@@ -91,6 +92,7 @@ function Directory({userId}){
    <div className="mp-actions"><button type="button" className="secondary-button" disabled={followBusy} onClick={close}>← Drivers</button><span className="mp-kicker">MEMBER PROFILE</span></div>
    {detailError?<p className="mp-error" role="alert">{detailError}</p>:!detail?<p className="mp-muted">Loading driver profile…</p>:<>
      <Identity driver={detail} large picture={detailPicture}/>
+     <PublicPaceBadge publicId={detail.public_id}/>
      {detail.mine&&<DriverProMembership userId={userId} compact/>}
      <div className="mp-follow-row"><strong>{detail.follower_count??0} {(detail.follower_count??0)===1?'follower':'followers'}</strong>{!detail.mine&&<button className={detail.is_following?'secondary-button':'mp-primary'} type="button" aria-pressed={!!detail.is_following} disabled={followBusy} onClick={toggleFollow}>{followBusy?'Saving…':detail.is_following?'Unfollow':'Follow'}</button>}</div>
      {followError&&<p className="mp-error" role="alert">{followError}</p>}

@@ -45,8 +45,8 @@ export function useDriverPro(userId){
  const status=!userId?'guest':result.id!==userId?'checking':result.status==='allowed'&&view&&!view.active?'standard':result.status
  return {allowed:status==='allowed',status,refresh,membership:view}
 }
-export function ProTabs({items,active,onChange,access}){
- return <div className="v5-tabs pro-tabs" role="group" aria-label="Race strategy views">
+export function ProTabs({items,active,onChange,access,label='Race strategy views'}){
+ return <div className="v5-tabs pro-tabs" role="group" aria-label={label}>
   {items.map(({name,pro})=><button type="button" key={name} aria-pressed={active===name} aria-label={pro&&!access.allowed?name+' PRO — locked, view membership':undefined} className={active===name?'active':''} onClick={()=>{const destination=proDestination({name,pro},access);if(destination===MEMBERSHIP_PAGE)openMembership();else onChange(destination)}}>
    {pro&&!access.allowed&&<span aria-hidden="true">🔒 </span>}{name}{pro&&<small className="pro-tab-label">PRO</small>}
   </button>)}
@@ -60,6 +60,6 @@ export function ProGate({feature,access,onBack}){
    <p>This feature requires an active ExOPITWALL PRO membership.</p>
    <button type="button" className="secondary-button" onClick={openMembership}>View membership</button>
   </>}
-  <button type="button" className="secondary-button" onClick={onBack}>Return to Standard</button>
+  {onBack&&<button type="button" className="secondary-button" onClick={onBack}>Return to Standard</button>}
  </section>
 }

@@ -8,7 +8,7 @@ import './RaceCoach.css'
 export default function RaceCoach({userId,onBack}){
  const pro=useDriverPro(userId),[journal,saveJournal]=useCloudRecords('exo-journal-v1')
  const [bank,setBank]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState('')
- const [question,setQuestion]=useState(''),[asked,setAsked]=useState(''),[reply,setReply]=useState(null),[notice,setNotice]=useState('')
+ const [question,setQuestion]=useState(()=>{try{const value=sessionStorage.getItem('exo-race-coach-question')||'';sessionStorage.removeItem('exo-race-coach-question');return value}catch{return ''}}),[asked,setAsked]=useState(''),[reply,setReply]=useState(null),[notice,setNotice]=useState('')
  useEffect(()=>{
   if(!pro.allowed){setBank(null);return}
   let active=true
@@ -20,7 +20,7 @@ export default function RaceCoach({userId,onBack}){
   }).catch(()=>{if(active)setError('Could not load Race Coach. Try again later.')}).finally(()=>{if(active)setLoading(false)})
   return()=>{active=false}
  },[pro.allowed])
- if(!pro.allowed)return <ProGate feature="Race Coach" access={pro} onBack={onBack}/>
+ if(!pro.allowed)return <ProGate feature="Race Coach" access={pro}/>
  const ask=e=>{e.preventDefault();const clean=question.trim();if(!clean)return;setAsked(clean);setReply(coachResponse(bank,clean));setNotice('')}
  const report=async kind=>{try{const {error}=await supabase.rpc('exo_race_coach_report',{p_kind:kind,p_question:asked,p_answer_key:reply?.key||null,p_reason:''});if(error)throw error;setNotice('Report sent privately to staff for review.')}catch{setNotice('Could not send the report. Please try again later.')}}
  const save=()=>{if(!reply)return;const note={id:crypto.randomUUID(),kind:'coach_note',game:'Assetto Corsa Competizione',question:asked,answer:reply.answer,date:new Date().toLocaleDateString('en-CA'),createdAt:Date.now()};setNotice(saveJournal([...journal,note])?'Saved to Driver Journal.':'Could not save to Driver Journal. Check account sync status.')}

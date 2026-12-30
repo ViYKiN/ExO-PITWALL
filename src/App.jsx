@@ -34,6 +34,8 @@ import OpenSourceNotice from './OpenSourceNotice'
 import CommunityWelcome from './CommunityWelcome'
 import SetupComparison from './SetupComparison'
 import RaceCoach from './RaceCoach'
+import MembershipModal from './MembershipModal'
+import {useDriverPro} from './ProAccess'
 
 const sections = [
   { icon: '⏱', name: 'Personal Bests', label: 'Driver Records', description: 'Personal bests and driver journal' },
@@ -187,6 +189,7 @@ function App() {
   const [setupPacks, setSetupPacks] = useState([])
   const [selectedSetup, setSelectedSetup] = useState(null)
   const [activeSetupTab, setActiveSetupTab] = useState('Tyres')
+  const [setupView,setSetupView]=useState('Setup Viewer')
   const [setupSearch, setSetupSearch] = useState('')
   const [setupUploading, setSetupUploading] = useState(false)
   const [filterClass, setFilterClass] = useState('All')
@@ -199,12 +202,14 @@ function App() {
   const [inviteToken,setInviteToken]=useState(()=>captureTeamInvite(window.location,window.history,tabStorage()))
   const [page, setPage] = useState(()=>inviteToken?'Team Hub':readChoice(tabStorage(),'exo-active-page-v1',['Dashboard','Driver Journal','Admin Panel','Feedback',MEMBERSHIP_PAGE,...sections.map(s=>s.name)],'Dashboard'))
   const [membershipReturn,setMembershipReturn]=useState(null)
+  const [membershipOpen,setMembershipOpen]=useState(false)
+  const membershipFocus=useRef(null)
   useEffect(()=>saveChoice(tabStorage(),'exo-active-page-v1',page),[page])
   useEffect(()=>{
-    const open=()=>navigate(MEMBERSHIP_PAGE)
+    const open=()=>{membershipFocus.current=document.activeElement;setMembershipOpen(true)}
     window.addEventListener(MEMBERSHIP_EVENT,open)
     return()=>window.removeEventListener(MEMBERSHIP_EVENT,open)
-  },[page])
+  },[])
   useEffect(()=>{
     const onHash=()=>{if(inviteFromHash(window.location.hash)){setInviteToken(captureTeamInvite(window.location,window.history,tabStorage()));setPage('Team Hub')}}
     window.addEventListener('hashchange',onHash)
@@ -212,6 +217,7 @@ function App() {
   },[])
   function dismissInvite(){clearTeamInvite(tabStorage(),window.location,window.history);setInviteToken(null)}
   const {id: cloudUser, restrictions} = useCloud()
+  const driverPro=useDriverPro(cloudUser)
   const registeredPlatforms=useDriverPlatforms(cloudUser)
   const memberAccess = useMemberAccess(cloudUser)
   const verification = useLapVerification(page === 'Personal Bests' && memberAccess.allowed)
@@ -535,8 +541,9 @@ const nextRecords = [
     categories.push({ name: 'Admin Panel', icon: '🛡' })
   }
   const hasShortcut = name => shortcuts.some(([destination]) => destination === name)
-  const locked = name => accountRequiredPages.has(name) && !memberAccess.allowed
-  const labelFor = (name, label) => label + (locked(name) ? ' — registered members only' : '')
+  const proLocked=name=>name==='Race Coach'&&!driverPro.allowed
+  const locked = name => proLocked(name)||accountRequiredPages.has(name) && !memberAccess.allowed
+  const labelFor = (name, label) => label + (proLocked(name)?' — PRO membership required':locked(name) ? ' — registered members only' : '')
 
   function categoryButton({ name, icon, label = name }) {
     return (
@@ -546,7 +553,7 @@ const nextRecords = [
         onClick={() => navigate(name)}>
         <span className="category-icon" aria-hidden="true">{icon}</span>
         {label}
-        {locked(name) && <span className="ma-nav-lock" aria-hidden="true">🔒</span>}
+        {locked(name) && <span className="ma-nav-lock" aria-hidden="true">🔒 {proLocked(name)?'PRO':''}</span>}
       </button>
     )
   }
@@ -623,11 +630,11 @@ const nextRecords = [
           </div>
         )}
 
-        {page === 'Setup Garage' && <OpenSourceNotice garage />}
+        {page === 'Setup Garage' && <div className="v5-tabs setup-main-tabs" role="group" aria-label="Setup Garage views">{['Setup Viewer','Setup Comparison'].map(tab=><button type="button" key={tab} className={setupView===tab?'active':''} aria-pressed={setupView===tab} onClick={()=>setSetupView(tab)}>{tab}{tab==='Setup Comparison'&&<span className="setup-pro-lock" aria-label={driverPro.allowed?'PRO':'PRO membership required'}>{driverPro.allowed?'PRO':'🔒 PRO'}</span>}</button>)}</div>}
 
         {page==='Dashboard'&&cloudUser&&<WarningNotice restrictions={restrictions}/>}
         {page==='Team Hub'&&inviteToken&&!memberAccess.allowed&&<section className="panel"><h2>Team invitation received</h2><p>Sign in or register to review your invitation. If email confirmation opens another tab, reopen the original invitation link afterwards.</p><button type="button" className="secondary-button" onClick={dismissInvite}>Dismiss invitation</button></section>}
-        {accountRequiredPages.has(page)&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Race Coach' ? <RaceCoach userId={cloudUser} onBack={()=>navigate('Dashboard')}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
+        {accountRequiredPages.has(page)&&page!=='Race Coach'&&!memberAccess.allowed ? <MemberAccessGate feature={page} access={memberAccess}/> : page === 'Race Coach' ? <RaceCoach userId={cloudUser} onBack={()=>navigate('Dashboard')}/> : page === 'Drivers' ? <MemberDirectory/> : page === 'Leaderboards' ? <Leaderboards/> : page === 'Admin Panel' ? (memberAccess.allowed&&thresholdStaff.allowed?<AdminPanel staff={thresholdStaff} selected={adminTool} onSelect={setAdminTool}/>:<section className="panel"><p>Staff access required.</p></section>) : page === 'Dashboard' ? (
           <>
             <section className="welcome">
               <div className="eyebrow">DRIVER OVERVIEW</div>
@@ -1241,7 +1248,7 @@ const nextRecords = [
             </p>
           </>
         ) : (
-          page === 'Setup Garage' && selectedSetup ? (
+          page === 'Setup Garage' && setupView==='Setup Viewer' && selectedSetup ? (
   <section className="panel">
     <button
       className="secondary-button"
@@ -1384,7 +1391,7 @@ const nextRecords = [
   </div>
 )}
   </section>
-) : page === 'Setup Garage' ? (<>
+) : page === 'Setup Garage' && setupView==='Setup Viewer' ? (<>
   <section className="panel setup-selection">
     <div className="panel-heading">
       <h2>ACC / SETUP VIEWER</h2>
@@ -1460,9 +1467,8 @@ const nextRecords = [
   </div>
 )}
   </section>
-  <SetupComparison packs={setupPacks} userId={cloudUser}/>
   </>
-) : page === MEMBERSHIP_PAGE ? <Membership userId={cloudUser} returnPage={membershipReturn} onBack={()=>navigate(membershipReturn||'Dashboard')}/> : page === 'Race Strategy' ? null : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords} userId={cloudUser}/> : page === 'Performance' ? <Performance records={records}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
+) : page === 'Setup Garage' ? null : page === MEMBERSHIP_PAGE ? <Membership userId={cloudUser} returnPage={membershipReturn} onBack={()=>navigate(membershipReturn||'Dashboard')}/> : page === 'Race Strategy' ? null : page === 'Driver Journal' ? <Journal records={records} persist={persistRecords} userId={cloudUser}/> : page === 'Performance' ? <Performance records={records} onCoach={question=>{sessionStorage.setItem('exo-race-coach-question',question);navigate('Race Coach')}}/> : page === 'Hardware' ? <Hardware/> : page === 'Team Hub' ? <MemberTeamHub userId={cloudUser} inviteToken={inviteToken} onDismissInvite={dismissInvite}/> : page === 'Feedback' ? <Feedback/> : (
   <section className="welcome">
             <h2>{page}</h2>
             <p>This feature is currently under development.</p>
@@ -1474,9 +1480,11 @@ const nextRecords = [
             </button>
           </section>
         ))}
+        {page==='Setup Garage'&&<div hidden={setupView!=='Setup Comparison'}><SetupComparison packs={setupPacks} userId={cloudUser} onBack={()=>setSetupView('Setup Viewer')}/></div>}
         {(page==='Race Strategy'||page===MEMBERSHIP_PAGE&&membershipReturn==='Race Strategy')&&<div hidden={page!=='Race Strategy'}><Strategy/></div>}
         <OpenSourceNotice />
       </main>
+      {membershipOpen&&<MembershipModal userId={cloudUser} returnFocus={membershipFocus.current} onClose={()=>setMembershipOpen(false)}/>}
     </div>
   )
 }

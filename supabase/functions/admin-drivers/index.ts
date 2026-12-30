@@ -44,7 +44,7 @@ Deno.serve(async req=>{
     if(raw.length>8192)return reply("Request is too large.",413);
     let b:any;
     try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
-    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide","coach_reports","coach_add_answer","coach_resolve"].includes(b.action))return reply("Invalid request.",400);
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide","coach_reports","coach_add_answer","coach_resolve","change_identity"].includes(b.action))return reply("Invalid request.",400);
 
     // Read live Discord membership/roles on EVERY call. No browser supplied
     // permission, role or staff identity is trusted.

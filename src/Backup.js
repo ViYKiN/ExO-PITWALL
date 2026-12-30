@@ -18,9 +18,9 @@ export function validateBackup(raw){
   if(r.game!=='Assetto Corsa Competizione'||!required(r.question)||!required(r.answer)||r.question.length>500||r.answer.length>2000||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!num(r.createdAt))throw Error('Invalid Race Coach journal note.');
   return {id:r.id,kind:'coach_note',game:r.game,question:r.question,answer:r.answer,date:r.date,createdAt:r.createdAt};
  }
- const allowed=i===2?['id','name','brand','model','game','platform','pedals','rim','settings','notes','createdAt']:['id','game','carClass','car','track','conditions','session','date','lap','milliseconds','createdAt','setupType','ambient','trackTemp','sector1','sector2','sector3','duration','laps','start','finish','notes','adjustments','improve','rating'];
+ const allowed=i===2?['id','name','type','brand','model','game','platform','pedals','rim','settings','notes','createdAt']:['id','game','carClass','car','track','conditions','session','date','lap','milliseconds','createdAt','setupType','ambient','trackTemp','sector1','sector2','sector3','duration','laps','start','finish','notes','adjustments','improve','rating'];
  const clean={};for(const field of allowed){if(!Object.hasOwn(r,field))continue;const v=r[field];if(field==='settings'){if(!obj(v)||Object.entries(v).some(([a,b])=>!required(a)||!str(b)||['__proto__','constructor','prototype'].includes(a)))throw Error('Invalid hardware settings.');clean[field]={...v};}else{if(!str(v)&&!(typeof v==='number'&&Number.isFinite(v)))throw Error('Invalid record field.');clean[field]=v;}}
- if(i===2){if(!required(r.name)||!required(r.brand)||!required(r.model)||!obj(r.settings))throw Error('Invalid hardware profile.');}
+ if(i===2){if(!required(r.name)||!required(r.brand)||!obj(r.settings)||!['Wheelbase','Controller'].includes(r.type??'Wheelbase')||(r.type!=='Controller'&&!required(r.model))||(r.type==='Controller'&&r.model!==undefined&&!str(r.model)))throw Error('Invalid hardware profile.');}
  else {
    const untimed = i === 1 && r.lap === '' && r.milliseconds === 0 && !journalError(r)
    if(!['carClass','car','track','session','date'].every(f=>required(r[f]))||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!['Dry','Damp','Mixed','Wet'].includes(r.conditions)||(!untimed && !lapMs(r.lap))||lapMs(r.lap)!==r.milliseconds||!num(r.createdAt))throw Error('Invalid lap or session record.')

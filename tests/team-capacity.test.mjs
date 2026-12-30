@@ -37,7 +37,7 @@ test('capacity UI blocks only new admissions and retains decline, leave and owne
  assert.match(t,/const full=teamCapacityView\(team.capacity\)\?\.full===true/)
  assert.equal((t.match(/<TeamCapacity value=\{team.capacity\}/g)||[]).length,2)
  assert.match(t,/full\|\|team.require_public_laps/)
- assert.match(t,/closed=\{team.recruitment==='closed'\} full=\{full\}/)
+ assert.match(t,/closed=\{team.recruitment==='closed'\|\|team.status==='grace'\} full=\{full\}/)
  assert.match(t,/disabled=\{busy\} onClick=\{\(\)=>requestAction\('decline_request'/)
  assert.match(t,/disabled=\{busy\} onClick=\{\(\)=>call\('transfer'/)
  assert.match(t,/disabled=\{busy\} onClick=\{\(\)=>call\('leave'/)
@@ -50,7 +50,7 @@ test('capacity UI blocks only new admissions and retains decline, leave and owne
  assert.match(c,/Existing members can stay/)
  assert.match(c,/Capacity unavailable/)
  assert.match(m,/Maximum team size as owner',TEAM_CAPACITY_LIMITS.BASIC,TEAM_CAPACITY_LIMITS.PRO/)
- assert.match(m,/BASIC drivers can join PRO-owned teams without upgrading/)
+ assert.match(m,/joining a PRO-owned team does not grant PRO/)
 })
 test('rollback embeds identical migration and exercises all admission routes and downgrade',()=>{
  const sql=read('supabase/tests/team-capacity-rollback.sql')

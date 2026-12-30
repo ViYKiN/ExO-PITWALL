@@ -47,6 +47,13 @@ ExOPITWALL should prioritise race preparation over manually recording every raci
 - Use the existing localhost:5174 preview rather than creating additional preview websites.
 - Visually inspect desktop and mobile changes before requesting approval.
 
+## Button feedback and regression prevention
+
+- Every interactive control must give appropriate feedback: save confirmation or error; delete confirmation and result; refresh loading and completion; edit visible editing state and automatic scroll; copy clipboard confirmation; submit processing and result; navigation active highlighting; expand/collapse visible state; and restricted actions a clear explanation. Avoid routine popup notifications.
+- Never remove unrelated approved functionality. Test affected existing features alongside new work, including rendered dropdowns and button interactions.
+- Test guest, BASIC, PRO and authorised staff states where relevant. For subscription features, test expiry, downgrade and access bypass attempts.
+- Never claim full functionality while required database migrations or integration tests remain pending. Preserve records, privacy and security safeguards.
+
 Follow [the approved roadmap](DEVELOPMENT-ROADMAP.md) for phase numbering and scope. The README contains an older plan. Wait for Sean's approval before starting Phase 1.
 
 Check the branch and working tree before editing. Preserve unrelated local changes. Use npm.cmd run dev for local previews. After application changes, run relevant checks including

@@ -37,3 +37,4 @@
 .threshold-time-row+.threshold-preview { margin:10px 0 0; }
 @media(max-width:700px){.threshold-fields{grid-template-columns:minmax(0,1fr)}.threshold-time-row>.primary-button{margin:0}.threshold-edit-status{margin:0}.threshold-time-group{flex-basis:100%;max-width:100%}}
 .threshold-time-separator { flex:none; color:var(--muted,#9da4b0); font-size:20px; font-weight:800; padding-top:8px; }
+.threshold-suggestions{max-height:280px;overflow:auto;display:grid;gap:8px}.threshold-suggestions .v5-item{display:flex;align-items:center;justify-content:space-between;gap:10px}.threshold-suggestions .v5-item span{overflow-wrap:anywhere}@media(max-width:600px){.threshold-suggestions .v5-item{align-items:flex-start;flex-direction:column}}

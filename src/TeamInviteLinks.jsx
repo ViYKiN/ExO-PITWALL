@@ -61,10 +61,11 @@ export function PendingTeamInvite({token,state,onDismiss,onJoined,openProfile,re
   catch(e){E(errorText(e))}finally{B(false);lock.current=false}
  }
  const full=teamCapacityView(detail?.capacity)?.full===true
- const eligible=!full&&state?.published&&!state.membership&&(!detail?.requirePublicLaps||state.hasPublicLaps)
+ const memberships=state?.memberships||[state?.membership].filter(Boolean)
+ const eligible=!full&&state?.published&&memberships.length<(state?.memberLimit||1)&&detail?.capacity?.status!=='grace'&&detail?.capacity?.status!=='suspended'&&(!detail?.requirePublicLaps||state.hasPublicLaps)
  return <section className="panel v5-panel team-panel"><h2>Team invitation</h2>
   {loading?<p>Checking invitation…</p>:detail?<><h3>{detail.name} ({detail.tag})</h3>{detail.about&&<p className="team-about">{detail.about}</p>}<p>Expires {date(detail.expiresAt)}. Accepting joins this team as a driver.</p>
-   {state?.membership?<p>{detail.teamId === state.membership.teamId ? "You are already a member of this team." : "You must leave your current team before accepting this invitation."}</p>:!state?.published?<><p>Save your member driver profile first.</p><button className="secondary-button" onClick={openProfile}>Open driver profile</button></>:detail.requirePublicLaps&&!state.hasPublicLaps?<p>This team requires at least one publicly shared eligible lap. Enable lap sharing and publish an eligible lap, then return here.</p>:null}
+   {memberships.some(m=>m.teamId===detail.teamId)?<p>You are already a member of this team.</p>:memberships.length>=(state?.memberLimit||1)?<p>Your team membership limit is reached.</p>:!state?.published?<><p>Save your member driver profile first.</p><button className="secondary-button" onClick={openProfile}>Open driver profile</button></>:detail.requirePublicLaps&&!state.hasPublicLaps?<p>This team requires at least one publicly shared eligible lap. Enable lap sharing and publish an eligible lap, then return here.</p>:null}
    {full&&<p>Team full. You can accept once a space becomes available.</p>}
    <button className="primary-button" disabled={busy||!eligible} onClick={accept}>Accept invitation</button>
   </>:<p>{error?'Invitation could not be checked.':'This invitation is expired, cancelled, used or unavailable.'}</p>}

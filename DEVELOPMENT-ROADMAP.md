@@ -104,8 +104,36 @@ Approved by Sean on 30 December 2026. The local implementation uses a scripted k
 - Allow staff to review and expand the knowledge base.
 - Allow useful coaching responses to be saved in the Driver Journal.
 
+### Approved V5 follow-up — awaiting review
+
+- Complete documented manufacturer and platform model catalogues, platform-specific controller choices, and safe custom and historical hardware records.
+- Keep overall Pace Rating, its explanation, eligible public badge and leaderboards in BASIC.
+- Reserve circuit analysis, exact next-rating targets, rating distribution, circuit strengths, full benchmarks and contextual Race Coach links for individual PRO members.
+- Update the membership comparison while preserving pricing and team capacity.
+- Retain the uncommitted Hardware, identity and Driver Journal corrections from the preceding regression review.
+
+### Approved V5 corrections — awaiting review
+
+- Put Setup Viewer and PRO Setup Comparison in top tabs. Retain uploaded packs and local selections across tab changes.
+- Base Performance overview, Pace Rating and PRO analysis only on eligible Personal Bests. Remove Journal based Pace History; Driver Journal remains optional and its saved data remains intact.
+- Put hardware platform ahead of manufacturer/model. Provide PS5, Xbox and complete catalogue filters, including historical Logitech and Thrustmaster gear and belt models, while rejecting incompatible console combinations. Preserve custom and historical profiles and backup compatibility.
+- Show registration and PRO locks separately. Open the existing Membership content in a closable overlay for premium access, retaining the current page and its unsaved state. Dedicated Membership navigation remains available; entitlement checks remain authoritative.
+- Verify rendered filters, guest/BASIC/PRO access, modal state retention, desktop/mobile layouts, focused tests and one production build before approval.
+
+### Approved V5 follow-up corrections — local review pending
+
+- Restored signed-out Driver Journal rendering and checked guest, BASIC and PRO navigation without changing saved sessions.
+- Removed the Race Coach Standard return, retained its individual PRO gate and Membership modal, and applied the existing cyan accent.
+- Added compatible steering wheel and pedal selections, preserved custom and historical hardware records, renamed the displayed Fanatec FF and ACC Gain controls, added collapsed view settings, and repaired custom-setting editing and hardware form feedback. Hardware compatibility remains subject to the linked manufacturer guidance and the selected console.
+- Added permanent button feedback and regression rules to `AGENTS.md`, updated membership limits and downgrade explanations, and replaced the favicon with ExO browser and mobile icons.
+- Added local Team Hub migration and rollback fixture for one total BASIC membership or two total PRO memberships, including ownership, capacity, seven-day downgrade grace, access suspension, renewal and eligible ownership transfer. The migration passed isolated rollback and concurrent admission checks; it remains unapplied to the hosted database.
+- Added provisional dry ACC verification-threshold suggestions from existing ALIEN cutoffs. Staff must review and save each suggestion; manual limits and verification decisions remain authoritative.
+- The new Team Hub migration and its dependencies require release installation-order review and hosted integration tests with real accounts, permissions, invitations, expiry and renewal. No hosted migration has been applied.
+- Current production build and 112 local Node 26 tests pass. One existing private-ticket test harness requires Node 24 TypeScript transform support; the Node 24 package launcher was unavailable in this environment. The local database fixtures and rendered desktop/mobile previews passed. Verified ACC console numeric ranges and a complete rendered audit of every website control remain release review items; unverified values were not invented. Final approval remains pending.
+
 ### Final release preparation — pending
 
+- Review and approve the Hardware Garage catalogue, BASIC/PRO Performance split and updated membership comparison. Install the public Pace Rating badge migration only during approved release preparation; it exposes ratings only for published profiles with leaderboard sharing enabled.
 - Apply the Phase 4 driver identity migration to the hosted database only during approved deployment preparation, then verify profile loading, identity locking and authorised support changes.
 - Apply the self-reported Personal Best platform migration after the existing leaderboard and member access migrations; verify reported and evidence platforms remain separate.
 - Apply the Phase 7 Race Coach knowledge bank and private report migration only during approved release preparation; verify individual PRO access, report privacy and authorised staff review on the hosted service.
