@@ -44,7 +44,7 @@ Deno.serve(async req=>{
     if(raw.length>8192)return reply("Request is too large.",413);
     let b:any;
     try{b=JSON.parse(raw)}catch{return reply("Invalid request.",400)}
-    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide","coach_reports","coach_add_answer","coach_resolve","change_identity"].includes(b.action))return reply("Invalid request.",400);
+    if(!b||typeof b!=="object"||!["access","list","detail","activity","restrict","lift","warnings","issue_warning","overturn_warning","picture_reports","picture_report_detail","picture_report_decide","team_logo_reports","team_logo_report_detail","team_logo_report_decide","coach_reports","coach_add_answer","coach_resolve","change_identity","beta_list","beta_invite","beta_pro"].includes(b.action))return reply("Invalid request.",400);
 
     // Read live Discord membership/roles on EVERY call. No browser supplied
     // permission, role or staff identity is trusted.
@@ -72,6 +72,32 @@ Deno.serve(async req=>{
     if(rank<1)return reply("Staff access required.",403);
     const role=roleNames[3-rank], actorName=clean(member.nick||member.user.global_name||member.user.username,80)||"Pitwall staff";
     if(b.action==="access")return reply("Staff access confirmed.",200,{role,canRestrict:rank>=2});
+    if(["beta_list","beta_invite","beta_pro"].includes(b.action)){
+      if(rank<2)return reply("Only Founder or Admin can manage beta access.",403);
+      if(b.action==="beta_list"){
+        const rows=await db.from("exo_beta_invites").select("user_id,email,invited_at,pro_managed,pro_updated_at").order("invited_at",{ascending:false}).limit(100);
+        if(rows.error)return reply("Could not load beta invitations.",503);
+        const ids=(rows.data||[]).map((row:any)=>row.user_id);
+        const grants=ids.length?await db.from("exo_driver_pro_entitlements").select("user_id,expires_at,revoked_at,source").in("user_id",ids):{data:[],error:null};
+        if(grants.error)return reply("Could not load beta entitlements.",503);
+        const byId=new Map((grants.data||[]).map((grant:any)=>[grant.user_id,grant]));
+        return reply("OK",200,{result:(rows.data||[]).map((row:any)=>({...row,entitlement:byId.get(row.user_id)||null}))});
+      }
+      if(b.action==="beta_invite"){
+        const email=typeof b.email==="string"?b.email.trim().toLowerCase():"";
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||b.confirmed!==true)return reply("Enter and confirm a valid email address.",400);
+        const invited=await db.auth.admin.inviteUserByEmail(email,{redirectTo:`${origin || "https://exo-pitwall.vercel.app"}/?beta-invite=1`});
+        if(invited.error||!invited.data.user)return reply("Could not invite this address. Check whether an account already exists.",409);
+        const saved=await db.from("exo_beta_invites").insert({user_id:invited.data.user.id,email,invited_by:user.id});
+        if(saved.error)return reply("Invitation sent, but beta tracking failed. Do not grant PRO until this is resolved.",503);
+        return reply("Invitation sent. BASIC access only until PRO is granted.");
+      }
+      if(!uuid(b.userId)||typeof b.grant!=="boolean"||b.confirmed!==true||b.userId===user.id)return reply("Select and confirm a valid tester.",400);
+      if(b.grant&&(!Number.isInteger(b.days)||b.days<1||b.days>90))return reply("Choose a PRO duration from 1 to 90 days.",400);
+      const changed=await db.rpc("exo_beta_set_pro",{p_user:b.userId,p_days:b.grant?b.days:null,p_grant:b.grant});
+      if(changed.error)return reply("PRO change was rejected. Check that this is an invited tester without a pre-existing entitlement.",409);
+      return reply(b.grant?"Temporary PRO granted.":"Temporary PRO revoked.");
+    }
     if(b.action==="coach_reports"){
       const rows=await db.from("race_coach_reports").select("id,kind,question,answer_key,reason,created_at,reviewed_at").order("created_at",{ascending:false}).limit(50);
       if(rows.error)return reply("Could not load coach reports.",503);

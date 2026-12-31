@@ -191,7 +191,7 @@ export default function Leaderboards(){
          <tbody>{currentRows.map(row=><tr key={row.driverId} className={row.isMe?'lb-your-row':''}>
            <td className={`lb-rank ${row.position<=3?'lb-podium':''}`}>{row.position}</td>
            <td className="lb-driver-cell"><div className="lb-driver"><DriverPicture image={state.pictures[row.driverId]} name={row.name}/>
-             <div><button type="button" className="lb-driver-name" title={id?'View shared personal bests':'Sign in or register to view driver details'} onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row)}</small></div>
+             <div><button type="button" className="lb-driver-name" title={id?'View shared personal bests':'Sign in to view driver details'} onClick={()=>openProfile(row)}>{row.name}</button>{row.isMe&&<span className="lb-you">YOU</span>}<small>{platformLabel(row)}</small></div>
            </div></td>
            <td className="lb-car">{row.car}</td><td className="lb-lap-time">{fmt(row.lapMs)}</td>
            <td className="lb-delta">{row.gapMs===0?'—':delta(row.gapMs)}</td>

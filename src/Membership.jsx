@@ -87,7 +87,7 @@ export default function Membership({userId,onBack,returnPage}){
     </ul>
     <div className="membership-plan-footer">
      {access.status==='standard'?<span className="membership-current">✓ Your current membership</span>:<span className="membership-note">Free for every driver</span>}
-     {access.status==='guest'&&<div className="membership-actions"><button type="button" className="primary-button" onClick={()=>openAccount('register')}>Create free account</button><button type="button" className="secondary-button" onClick={()=>openAccount('login')}>Sign in</button></div>}
+     {access.status==='guest'&&<div className="membership-actions"><button type="button" className="primary-button" onClick={()=>openAccount('register')}>Invitation required</button><button type="button" className="secondary-button" onClick={()=>openAccount('login')}>Sign in</button></div>}
     </div>
    </section>
    <section className="panel membership-plan membership-plan-pro">

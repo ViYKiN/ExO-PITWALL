@@ -3,6 +3,9 @@ import DriverManagement from './DriverManagement'
 import TeamLogoReports from './TeamLogoReports'
 import ProfilePictureReports from './ProfilePictureReports'
 import RaceCoachAdmin from './RaceCoachAdmin'
+import BetaAccessAdmin from './BetaAccessAdmin'
+import {useEffect,useState} from 'react'
+import {supabase} from './supabase'
 import './AdminPanel.css'
 
 // Only tools with an implemented permission check are registered here.
@@ -21,9 +24,12 @@ const categories = [
     {id:'driver-activity',title:'Staff Activity Log',description:'Review website restriction actions and reasons.',icon:'≡',allowed:staff=>staff.allowed,render:()=> <DriverManagement initialTab="activity"/>}
   ]},
   {name:'Race Coach',tools:[{id:'race-coach-review',title:'Race Coach Review',description:'Review private member reports and add sourced coaching answers.',icon:'◎',allowed:staff=>staff.allowed,render:()=> <RaceCoachAdmin/>}]},
+  {name:'Friends Beta',tools:[{id:'beta-access',title:'Beta Invitations and PRO',description:'Invite testers and manage free temporary PRO access.',icon:'+',allowed:staff=>staff.canManageBeta,render:()=> <BetaAccessAdmin/>}]},
 ]
 
 export default function AdminPanel({staff, selected, onSelect}) {
+  const [canManageBeta,setCanManageBeta]=useState(false)
+  useEffect(()=>{let active=true;supabase.functions.invoke('admin-drivers',{body:{action:'access'}}).then(({data,error})=>{if(active)setCanManageBeta(!error&&data?.canRestrict===true)}).catch(()=>{if(active)setCanManageBeta(false)});return()=>{active=false}},[staff.allowed])
   if (!staff.allowed) return <section className="panel admin-access">
     <h2>Staff access required</h2>
     <p>Sign in with a linked Discord account that has an authorised Pitwall staff role.</p>
@@ -31,7 +37,7 @@ export default function AdminPanel({staff, selected, onSelect}) {
   </section>
 
   const available = categories.map(category => ({
-    ...category, tools:category.tools.filter(tool=>tool.allowed(staff))
+    ...category, tools:category.tools.filter(tool=>tool.allowed({...staff,canManageBeta}))
   })).filter(category=>category.tools.length)
   const tool = available.flatMap(category=>category.tools).find(item=>item.id===selected)
 

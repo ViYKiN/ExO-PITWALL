@@ -38,3 +38,6 @@ ExOPITWALL*/
 /src_BACKUP/
 /supabase_BACKUP/
 /supabase/.temp/
+
+# Local-only Discord staff preview mock
+/scripts/local-beta-edge-mock.mjs
