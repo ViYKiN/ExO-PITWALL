@@ -2,9 +2,8 @@ import {useEffect, useRef, useState} from 'react'
 import {supabase} from './supabase'
 import {notify} from './Notifications'
 import {discordReturn, discordAttemptKey, discordResultKey} from './discordReturn'
+import {isAllowedOrigin} from '../supabase/functions/_shared/allowed-origin.js'
 import './DiscordLink.css'
-
-const allowedOrigin = 'http://localhost:5174'
 
 async function request(action, args = {}) {
   const {data, error} = await supabase.functions.invoke('discord-link', {body: {action, ...args}})
@@ -58,8 +57,8 @@ export default function DiscordLink({userId, disabled, unsaved, onBusy}) {
 
   function start() {
     if (unsaved) { notify('Save your driver profile before linking Discord.', 'warning'); return }
-    if (window.location.origin !== allowedOrigin) {
-      notify('Discord linking is currently available on the V5 development website only.', 'warning')
+    if (!isAllowedOrigin(window.location.origin)) {
+      notify('Discord linking is unavailable on this website.', 'warning')
       return
     }
     operate(async () => {

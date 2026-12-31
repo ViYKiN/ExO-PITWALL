@@ -1,20 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, isAllowedOrigin } from "../_shared/allowed-origin.js";
 
-// Local development only. Add the exact production origin when V5 is released.
-const origin = "http://localhost:5174";
-const redirectUri = origin + "/discord-link";
-const headers = {
-  "Access-Control-Allow-Origin": origin,
+const baseHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region, x-supabase-api-version",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
   "Vary": "Origin",
 };
-
-function respond(message: string, status = 200, data: Record<string, unknown> = {}) {
-  return new Response(JSON.stringify({ message, ...data }), { status, headers });
-}
 
 function base64url(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -33,7 +26,12 @@ async function discordRequest(url: string, options: RequestInit) {
 }
 
 Deno.serve(async (req) => {
-  if (req.headers.get("Origin") !== origin) return respond("Request origin not allowed.", 403);
+  const origin = req.headers.get("Origin");
+  const headers = corsHeaders(origin, baseHeaders);
+  const respond = (message: string, status = 200, data: Record<string, unknown> = {}) =>
+    new Response(JSON.stringify({ message, ...data }), { status, headers });
+  if (!isAllowedOrigin(origin)) return respond("Request origin not allowed.", 403);
+  const redirectUri = origin! + "/discord-link";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return respond("Method not allowed.", 405);
 

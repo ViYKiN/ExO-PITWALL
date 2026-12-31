@@ -1,17 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, isAllowedOrigin } from "../_shared/allowed-origin.js";
 
-// V5 development only. Browser sessions are authenticated server-side.
-const origin = "http://localhost:5174";
-const headers = {
-  "Access-Control-Allow-Origin": origin,
+const baseHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region, x-supabase-api-version",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
   "Vary": "Origin",
 };
-const reply = (message: string, status = 200, extra: Record<string, unknown> = {}) =>
-  new Response(JSON.stringify({message,...extra}), {status,headers});
 const env = (key: string) => Deno.env.get(key)?.trim() || "";
 const snowflake = (v: unknown): v is string => typeof v==="string" && /^[1-9]\d{0,19}$/.test(v);
 const uuid = (v: unknown): v is string => typeof v==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -22,7 +18,11 @@ const validPage = (p: unknown) => typeof p==="number" && Number.isInteger(p) && 
 const safeErrors = new Set(["Invalid restriction details.","Driver no longer exists.","An active restriction already exists for one of the selected features.","Invalid warning details.","A warning has already been recorded for this incident.","This report has already been decided.","Invalid decision."]);
 
 Deno.serve(async req=>{
-  if(req.headers.get("Origin")!==origin)return reply("Request origin not allowed.",403);
+  const origin=req.headers.get("Origin");
+  const headers=corsHeaders(origin,baseHeaders);
+  const reply=(message: string,status=200,extra: Record<string, unknown>={})=>
+    new Response(JSON.stringify({message,...extra}),{status,headers});
+  if(!isAllowedOrigin(origin))return reply("Request origin not allowed.",403);
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(req.method!=="POST")return reply("Method not allowed.",405);
   try{

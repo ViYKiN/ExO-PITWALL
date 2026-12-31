@@ -1,18 +1,15 @@
-// Development website only. JWT is verified with Supabase Auth inside this handler.
+// JWT is verified with Supabase Auth inside this handler.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { addCurrentTicketStaff } from "../_shared/private-ticket-access.ts";
+import { corsHeaders, isAllowedOrigin } from "../_shared/allowed-origin.js";
 
-const origin = "http://localhost:5174";
-const headers = {
-  "Access-Control-Allow-Origin": origin,
+const baseHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
   "Vary": "Origin",
 };
-const respond = (message: string, status = 200, extra: Record<string, unknown> = {}) =>
-  new Response(JSON.stringify({ message, ...extra }), { status, headers });
 const env = (key: string) => Deno.env.get(key)?.trim() || "";
 const isId = (id: unknown): id is string =>
   typeof id === "string" && /^[1-9][0-9]{0,19}$/.test(id);
@@ -60,7 +57,11 @@ const knownErrors = new Set([
 ]);
 
 Deno.serve(async (req) => {
-  if (req.headers.get("Origin") !== origin) return respond("Request origin not allowed.", 403);
+  const origin = req.headers.get("Origin");
+  const headers = corsHeaders(origin, baseHeaders);
+  const respond = (message: string, status = 200, extra: Record<string, unknown> = {}) =>
+    new Response(JSON.stringify({ message, ...extra }), { status, headers });
+  if (!isAllowedOrigin(origin)) return respond("Request origin not allowed.", 403);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return respond("Method not allowed.", 405);
 

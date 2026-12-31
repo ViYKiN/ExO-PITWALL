@@ -1,18 +1,20 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { addCurrentTicketStaff, validTicketThread } from "../_shared/private-ticket-access.ts";
+import { corsHeaders, isAllowedOrigin } from "../_shared/allowed-origin.js";
 
-const origin="http://localhost:5174";
-const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type, x-region, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
+const baseHeaders={"Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type, x-region, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
 const env=(name:string)=>Deno.env.get(name)?.trim()||"";
 const snow=(v:unknown):v is string=>typeof v==="string"&&/^[1-9]\d{0,19}$/.test(v);
-const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
 function secureEqual(a:string,b:string){if(!a||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}
 class DiscordError extends Error { status:number; constructor(status:number){super("Discord request failed");this.status=status} }
 Deno.serve(async req=>{
- if(req.method==="OPTIONS")return req.headers.get("Origin")===origin?new Response(null,{status:204,headers}):reply(403,{message:"Origin not allowed."});
+ const origin=req.headers.get("Origin");
+ const headers=corsHeaders(origin,baseHeaders);
+ const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
+ if(req.method==="OPTIONS")return isAllowedOrigin(origin)?new Response(null,{status:204,headers}):reply(403,{message:"Origin not allowed."});
  if(req.method!=="POST")return reply(405,{message:"Method not allowed."});
  const scheduled=secureEqual(req.headers.get("x-exo-role-sync")||"",env("DISCORD_ROLE_SYNC_SECRET"));
- if(!scheduled&&req.headers.get("Origin")!==origin)return reply(403,{message:"Origin not allowed."});
+ if(!scheduled&&!isAllowedOrigin(origin))return reply(403,{message:"Origin not allowed."});
  try{
   const raw=await req.text();if(raw.length>1024)return reply(413,{message:"Request too large."});
   const body=JSON.parse(raw);
