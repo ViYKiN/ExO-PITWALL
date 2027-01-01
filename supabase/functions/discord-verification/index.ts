@@ -297,7 +297,7 @@ Deno.serve(async (req) => {
           throw new Error("Invalid approvals channel");
         const marker=decisionMarker(row,a,"Approved");
         const message=await sendOnce(destination,marker,row.reference+"-A"+a.attempt_number,{
-          title:"Verified lap",color:0x39e6a2,description:"Lap verified by ExOPITWALL staff.",
+          title:"Verified lap",color:0x00d4ff,description:"Lap verified by ExOPITWALL staff.",
           // The public result excludes gamertag, private thread, clip and reviewer identity.
           fields:lapFields(row).filter(f=>!["Gamertag","Reference"].includes(f.name)),
           footer:{text:marker},timestamp:a.reviewed_at,

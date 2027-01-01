@@ -3,6 +3,7 @@ import {useDriverPro,ProTabs,ProGate} from './ProAccess'
 import {AdvancedControls,AdvancedResults,useSavedStrategies,StrategySave,SavedStrategies} from './RaceStrategyPro'
 import {advancedPlan,emptyAdvanced,snapshotStrategy,snapshotError,raceInputs,pitServiceSchedule,totalStanding,standingLabel} from './raceStrategy.js'
 import {notify} from './Notifications'
+import {supabase} from './supabase'
 import {hasPromotion,containsPromotion,PROMOTION_MESSAGE} from './contentPolicy.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {games,getCars,getTracks,accTracks} from './simData'
@@ -346,4 +347,22 @@ export function Hardware(){
  </Panel></section><Panel title="Saved profiles">{rows.map(r=><article className="v5-item" key={r.id}>{r.name} · {r.type||'Wheelbase'} · {r.brand} {r.model} <Btn onClick={()=>{CUSTOM((r.type||'Wheelbase')==='Wheelbase'&&modelSelection(r.brand,r.model)==='custom');CONTROLLER_CUSTOM(r.type==='Controller'&&!!r.model&&!controllerChoices(r.platform).includes(r.model));CR(!!r.rim&&!wheelChoices(r.brand,r.platform,r.model).includes(r.rim));CP(!!r.pedals&&!pedalChoices(r.brand,r.platform,r.model).includes(r.pedals));S(r);EH(true);HN('Editing '+r.name+'.');requestAnimationFrame(()=>formRef.current?.scrollIntoView({behavior:'smooth',block:'start'}))}}>Edit</Btn> <Btn onClick={()=>{if(!confirm('Delete profile?'))return;HN(save(rows.filter(x=>x.id!==r.id))?'Hardware profile deleted.':'Could not delete profile. Check sync status.')}}>Delete</Btn></article>)}<Btn onClick={()=>download('hardware.json',rows)}>Create Backup</Btn><p>Download your hardware profiles as a JSON file.</p></Panel></>
 }
 export function Team(){const [rows,save]=useLocal('exo-teams-v1');const [name,N]=useState('');const [tag,T]=useState('');return <Panel title="Team Hub — local draft"><p>Online teams, invitations and permissions require the shared database. These drafts are private to this browser.</p><Field label="Team name" value={name} onChange={N}/><Field label="Abbreviation" value={tag} onChange={T}/><Btn onClick={()=>{if(hasPromotion(name)||hasPromotion(tag)){alert(PROMOTION_MESSAGE);return}if(name.trim()&&tag.trim())save([...rows,{id:uid(),name,tag}])}}>Create local team draft</Btn>{rows.map(r=><article className="v5-item" key={r.id}>{hasPromotion(r.name)||hasPromotion(r.tag)?'Draft contains prohibited text':r.name+' ('+r.tag+')'} <Btn onClick={()=>confirm('Delete draft?')&&save(rows.filter(x=>x.id!==r.id))}>Delete</Btn></article>)}</Panel>}
-export function Feedback(){const [category,C]=useState('Bug Report'),[name,N]=useState(''),[message,M]=useState(''),[status,S]=useState('');return <Panel title="Send Feedback"><Field label="Category" value={category} options={['Bug Report','Feature Request','Setup Conversion Error','General Feedback','Other']} onChange={C}/><Field label="Username (optional)" value={name} onChange={N}/><textarea maxLength={1500} value={message} onChange={e=>M(e.target.value)}/><Btn disabled={!message.trim()} onClick={async()=>{if(hasPromotion(name)||hasPromotion(message)){S(PROMOTION_MESSAGE);return}try{const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,name,message})});if(!r.ok)throw Error();S('Feedback sent');M('')}catch{S('Feedback unavailable. Server configuration required.')}}}>Submit</Btn><p>{status}</p></Panel>}
+export function Feedback(){
+  const [category,C]=useState('Bug Report'),[name,N]=useState(''),[message,M]=useState(''),[status,S]=useState(''),[busy,B]=useState(false)
+  async function submit(){
+    if(busy)return
+    if(hasPromotion(name)||hasPromotion(message)){S(PROMOTION_MESSAGE);return}
+    if(message.trim().length<10){S('Enter at least 10 characters so staff can understand your feedback.');return}
+    B(true);S('Sending feedback…')
+    try{
+      const {data:{session}}=await supabase.auth.getSession()
+      if(!session?.access_token){S('Sign in to send feedback.');return}
+      const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({category,name,message})})
+      const result=await response.json().catch(()=>null)
+      if(!response.ok||result?.sent!==true){S(result?.message||'Feedback could not be delivered. Please try again.');return}
+      S('Feedback delivered. Thank you.');M('')
+    }catch{S('Feedback could not be delivered. Please try again.')}
+    finally{B(false)}
+  }
+  return <Panel title="Send Feedback"><Field label="Category" value={category} options={['Bug Report','Feature Request','Setup Conversion Error','General Feedback','Other']} onChange={C}/><Field label="Username (optional)" value={name} onChange={N}/><textarea maxLength={1500} value={message} onChange={e=>M(e.target.value)}/><Btn disabled={!message.trim()||busy} onClick={submit}>{busy?'Sending…':'Submit'}</Btn><p role="status">{status}</p></Panel>
+}

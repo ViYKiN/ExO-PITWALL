@@ -4,6 +4,9 @@ verify_jwt = false
 [functions.discord-thread-access]
 verify_jwt = false
 
+[functions.feedback]
+verify_jwt = false
+
 # Friends beta: existing users can sign in; only server-side Auth admin invites
 # can create new users. Set the hosted root Auth signup switch at cutover too.
 [auth]
