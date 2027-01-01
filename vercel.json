@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/discord-link", "destination": "/index.html" }
+  ]
+}

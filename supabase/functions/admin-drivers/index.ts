@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isAllowedOrigin } from "../_shared/allowed-origin.js";
+import { betaInviteFailure } from "../_shared/beta-invite-error.js";
 
 const baseHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region, x-supabase-api-version",
@@ -87,7 +88,11 @@ Deno.serve(async req=>{
         const email=typeof b.email==="string"?b.email.trim().toLowerCase():"";
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||b.confirmed!==true)return reply("Enter and confirm a valid email address.",400);
         const invited=await db.auth.admin.inviteUserByEmail(email,{redirectTo:`${origin || "https://exo-pitwall.vercel.app"}/?beta-invite=1`});
-        if(invited.error||!invited.data.user)return reply("Could not invite this address. Check whether an account already exists.",409);
+        if(invited.error||!invited.data.user){
+          const failure=betaInviteFailure(invited.error);
+          console.error("beta_invite Auth failure",{code:failure.code,status:failure.status});
+          return reply(failure.message,invited.error?failure.status||502:502);
+        }
         const saved=await db.from("exo_beta_invites").insert({user_id:invited.data.user.id,email,invited_by:user.id});
         if(saved.error)return reply("Invitation sent, but beta tracking failed. Do not grant PRO until this is resolved.",503);
         return reply("Invitation sent. BASIC access only until PRO is granted.");

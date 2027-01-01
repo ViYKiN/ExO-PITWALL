@@ -45,17 +45,18 @@ function Directory({userId}){
    if(error||!Array.isArray(data?.profiles))throw Error()
    if(current===generation.current){setData(data);if(data.page!==page)setPage(data.page)}
    if(data.profiles.length){const result=await supabase.rpc('get_member_profile_pictures',{p_ids:data.profiles.map(d=>d.public_id)});if(current===generation.current){if(!result.error)setPictures(result.data||{});else setError('Could not load profile pictures. Please try again.')}}
-  }catch{if(current===generation.current){setData(null);setError('Could not load member profiles. Please try again.')}}
+  }catch{if(current===generation.current)setError('Could not load member profiles. Please try again.')}
   finally{if(current===generation.current)setLoading(false)}
  },[page,search,followingOnly])
  useEffect(()=>{
+  if(selected)return
   const timer=setTimeout(refresh,200)
   window.addEventListener('focus',refresh)
   const interval=setInterval(refresh,60000)
   const saved=()=>refresh()
   window.addEventListener('exo-member-profile-saved',saved)
   return()=>{clearTimeout(timer);clearInterval(interval);generation.current++;window.removeEventListener('focus',refresh);window.removeEventListener('exo-member-profile-saved',saved)}
- },[refresh])
+ },[refresh,selected])
  const loadDetail=useCallback(async(publicId)=>{
   const current=++detailGeneration.current
   setDetailError('')
@@ -83,11 +84,11 @@ function Directory({userId}){
    if(error||data?.public_id!==publicId)throw Error()
    detailGeneration.current++
    setDetail(current=>current?.public_id===publicId?{...current,...data}:current)
-   refresh()
+   // The directory refreshes when the profile closes; keep its last valid list visible.
   }catch{setFollowError('Could not update your following list. Please try again.')}
   finally{followLock.current=false;setFollowBusy(false)}
  }
- const close=()=>{detailGeneration.current++;setSelected(null);setDetail(null);setDetailPicture(null);setDetailError('');setFollowError('');refresh()}
+ const close=()=>{detailGeneration.current++;setSelected(null);setDetail(null);setDetailPicture(null);setDetailError('');setFollowError('')}
  if(selected)return <section className="panel mp-detail">
    <div className="mp-actions"><button type="button" className="secondary-button" disabled={followBusy} onClick={close}>← Drivers</button><span className="mp-kicker">MEMBER PROFILE</span></div>
    {detailError?<p className="mp-error" role="alert">{detailError}</p>:!detail?<p className="mp-muted">Loading driver profile…</p>:<>
@@ -115,7 +116,8 @@ function Directory({userId}){
      <input id="mp-search" type="search" maxLength={100} value={search} placeholder="Search display names or simulators…" onChange={e=>{generation.current++;setSearch(e.target.value);setData(null);setPage(1)}}/>
      <p className="mp-muted" role="status">{loading?'Loading profiles…':data?data.total+' member profile'+(data.total===1?'':'s'):''}</p>
    </div>
-   {error?<div className="panel"><p className="mp-error" role="alert">{error}</p><button className="secondary-button" onClick={refresh}>Try again</button></div>:!data&&!loading?<p className="mp-muted">No profiles to display.</p>:data?.profiles.length?<div className="mp-grid">{data.profiles.map(driver=><article key={driver.public_id} className="mp-card">
+   {error&&<div className="panel"><p className="mp-error" role="alert">{error}</p><button className="secondary-button" onClick={refresh}>Try again</button></div>}
+   {!data&&!loading&&!error?<p className="mp-muted">No profiles to display.</p>:data?.profiles.length?<div className="mp-grid">{data.profiles.map(driver=><article key={driver.public_id} className="mp-card">
      <Identity driver={driver} picture={pictures[driver.public_id]}/><div className="mp-card-follow">{driver.follower_count??0} {(driver.follower_count??0)===1?'follower':'followers'}</div><RacingFields driver={driver}/>
      <button className="secondary-button" type="button" onClick={()=>{setDetail(null);setDetailPicture(null);setSelected(driver.public_id)}}>View profile</button>
    </article>)}</div>:data?<div className="panel mp-empty"><h3>{search.trim()?'No matching drivers':followingOnly?'You are not following anyone yet':'No member profiles yet'}</h3><p className="mp-muted">{search.trim()?'Try a different name or simulator.':followingOnly?'Open a driver profile and select Follow to add them here.':'Profiles appear here once members save their profile and acknowledge the member visibility rules.'}</p>{!search.trim()&&!followingOnly&&<button className="mp-primary" onClick={()=>openMemberAccount('profile')}>Set up my profile</button>}</div>:null}
