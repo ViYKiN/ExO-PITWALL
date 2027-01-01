@@ -3,7 +3,8 @@ import {notify} from './Notifications'
 import {validateBackup} from './Backup'
 import {useCloud} from './Cloud'
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, hasInviteSession, restoreInviteSession } from './supabase'
+import useBodyScrollLock from './useBodyScrollLock'
 import './Account.css'
 import './MemberProfiles.css'
 import MemberProfilePrivacy from './MemberProfilePrivacy'
@@ -17,6 +18,8 @@ export default function Account() {
   const [page,setPage]=useState('home')
   const [restoreName,setRestoreName]=useState('')
   const [session,setSession]=useState(null)
+  const inviteUserId=useRef(null)
+  const [inviteStatus,setInviteStatus]=useState('none')
   const [ready,setReady]=useState(false)
   const [open,setOpen]=useState(cloud.recovery)
   const [mode,setMode]=useState(cloud.recovery?'update':'login')
@@ -29,6 +32,19 @@ export default function Account() {
   const [deleting,setDeleting]=useState(false)
   const [confirmation,setConfirmation]=useState('')
   const [deletePassword,setDeletePassword]=useState('')
+  useBodyScrollLock(open)
+  function clearInviteUrl(){
+    const url=new URL(window.location.href)
+    if(!url.searchParams.has('beta-invite'))return
+    url.searchParams.delete('beta-invite')
+    if(/(?:access_token|refresh_token|error|type)=/.test(url.hash))url.hash=''
+    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash)
+  }
+  function closeAccount(){
+    if(busy)return
+    if(mode==='update')clearInviteUrl()
+    inviteUserId.current=null;setInviteStatus('none');setPassword('');setError('');setMode('login');setOpen(false)
+  }
   async function deleteAccount(e){
     e.preventDefault();if(busy||cloud.pending||cloud.failed||confirmation!=='DELETE'||!deletePassword||session?.user.id!==cloud.id)return;
     setBusy(true);setError('');setMessage('');
@@ -45,10 +61,35 @@ export default function Account() {
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{
       if(!active)return
       setSession(next);setReady(true)
-      if(event==='PASSWORD_RECOVERY'||(next?.user&&new URLSearchParams(window.location.search).has('beta-invite'))){setMode('update');setOpen(true);setPassword('')}
+      if(new URLSearchParams(window.location.search).has('beta-invite')){
+        const valid=hasInviteSession(next)||(inviteUserId.current&&next?.user?.id===inviteUserId.current&&next?.access_token)
+        if(hasInviteSession(next))inviteUserId.current=next.user.id
+        setInviteStatus(valid?'ready':inviteUserId.current?'invalid':'checking');setMode('update');setOpen(true)
+      }else if(event==='PASSWORD_RECOVERY'&&next?.user){setMode('update');setOpen(true);setPassword('')}
     })
     return ()=>{active=false;subscription.unsubscribe()}
   },[])
+  useEffect(()=>{
+    if(!new URLSearchParams(window.location.search).has('beta-invite'))return
+    let active=true
+    const establish=async()=>{
+      try{
+        const {data:{session:current}}=await supabase.auth.getSession()
+        const invited=hasInviteSession(current)?current:await restoreInviteSession()
+        if(!active)return
+        if(invited?.user?.id){inviteUserId.current=invited.user.id;setInviteStatus('ready')}
+        else setInviteStatus('invalid')
+      }catch{if(active)setInviteStatus('invalid')}
+    }
+    establish()
+    return()=>{active=false}
+  },[])
+  useEffect(()=>{
+    if(!open)return
+    const onKey=e=>{if(e.key==='Escape'&&!busy)closeAccount()}
+    window.addEventListener('keydown',onKey)
+    return()=>window.removeEventListener('keydown',onKey)
+  },[open,busy,mode])
   useEffect(()=>{
     if(!session?.user.id||mode==='update')return
     const result=readDiscordResult(session.user.id)
@@ -83,12 +124,25 @@ export default function Account() {
       const redirectTo=window.location.origin+'/'
       if(mode==='register')throw Error('Friends beta registration is by invitation only.')
       else if(mode==='reset')result=await supabase.auth.resetPasswordForEmail(email,{redirectTo})
-      else if(mode==='update')result=await supabase.auth.updateUser({password})
+      else if(mode==='update'){
+        let {data:{session:current}}=await supabase.auth.getSession()
+        const invited=new URLSearchParams(window.location.search).has('beta-invite')
+        if(invited&&(!current?.user||current.user.id!==inviteUserId.current))current=await restoreInviteSession()
+        if(!current?.user||invited&&(inviteStatus!=='ready'||current.user.id!==inviteUserId.current)){
+          setInviteStatus('invalid')
+          throw Error('Invitation session unavailable. Open a fresh invitation link in your browser or reset your password.')
+        }
+        result=await supabase.auth.updateUser({password})
+        if(invited&&result.error?.name==='AuthSessionMissingError'){
+          const restored=await restoreInviteSession()
+          if(restored?.user?.id===inviteUserId.current)result=await supabase.auth.updateUser({password})
+        }
+      }
       else result=await supabase.auth.signInWithPassword({email,password})
       if(result.error)throw result.error
       setPassword('')
       if(mode==='reset')setMessage('If the account exists, a recovery email will be sent.')
-      else {if(mode==='update'&&new URLSearchParams(window.location.search).has('beta-invite')){const url=new URL(window.location.href);url.searchParams.delete('beta-invite');window.history.replaceState(null,'',url.pathname+url.search+url.hash)}setMode('login');setOpen(false)}
+      else {if(mode==='update')clearInviteUrl();inviteUserId.current=null;setInviteStatus('none');setMode('login');setOpen(false)}
     }catch(err){setError(err.message||'Account request failed. Please try again.')}
     finally{setBusy(false)}
   }
@@ -102,14 +156,14 @@ export default function Account() {
   return <div className="account-status">
     <button className="profile account-trigger" disabled={!ready||busy} onClick={()=>{setOpen(true);setPage('home');setError('');setMessage('');setDeleting(false);setRestoreFile(null);setDeletePassword('');setConfirmation('')}}>{!ready?'CONNECTING…':session?'MY ACCOUNT':'SIGN IN'}</button>
     <div role="status" className={cloud.failed?'sync-error':'sync-caption'}>{cloud.id&&!cloud.failed&&!cloud.pending&&['Online records loaded','Saved online'].includes(cloud.syncStatus)&&<span className="sync-tick" aria-hidden="true">✓ </span>}{cloud.syncStatus}{cloud.pending>0?` (${cloud.pending} pending)`:''}</div>
-    {open&&<div className="account-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy&&mode!=='update')setOpen(false)}}>
+    {open&&<div className="account-overlay" onClick={e=>{if(e.target===e.currentTarget)closeAccount()}}>
       <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-heading">
-        <div className="account-top"><span className="eyebrow">ExOPITWALL ACCOUNT</span><button type="button" aria-label="Close account" disabled={busy||mode==='update'} onClick={()=>setOpen(false)}>×</button></div>
-        <h2 id="account-heading">{mode==='update'?'Choose a new password':session?({home:'My Account',profile:'Driver Profile',warnings:'Warnings & Restrictions',backup:'Backup & Restore'}[page]):mode==='register'?'Invitation required':mode==='reset'?'Reset your password':'Sign in'}</h2>
-        <p className="account-note">{session?'Your records are automatically saved online.':'Sign in to save your records online. Guest records stay on this device.'}</p>
+        <div className="account-top"><span className="eyebrow">ExOPITWALL ACCOUNT</span><button type="button" aria-label="Close account" disabled={busy} onClick={closeAccount}>×</button></div>
+        <h2 id="account-heading">{mode==='update'?(inviteStatus==='invalid'?'Invitation link unavailable':inviteStatus==='checking'?'Checking invitation':'Choose a new password'):session?({home:'My Account',profile:'Driver Profile',warnings:'Warnings & Restrictions',backup:'Backup & Restore'}[page]):mode==='register'?'Invitation required':mode==='reset'?'Reset your password':'Sign in'}</h2>
+        {mode==='update'&&inviteStatus==='invalid'?<p className="account-note" role="alert">This invitation did not establish a valid account session. Open a fresh invitation link in your browser, or use password reset for the invited email address.</p>:<p className="account-note">{session?'Your records are automatically saved online.':'Sign in to save your records online. Guest records stay on this device.'}</p>}
         {!session&&mode==='login'&&<p className="mp-registration-note"><strong>Friends beta is invite-only.</strong> Existing members can sign in as usual. Invited testers receive an email link.</p>}
         {!session&&mode==='register'&&<div className="mp-policy mp-register-policy"><strong>Invitation required</strong><p>Friends beta registration is currently by invitation only. Use the link in your invitation email, or sign in if you already have an account.</p><MemberProfilePrivacy/></div>}
-        {session&&mode!=='update'?<>{page!=='home'&&<button className="account-back" disabled={busy} onClick={()=>{setPage('home');setError('');setMessage('');setRestoreFile(null);setDeleting(false);setDeletePassword('');setConfirmation('')}}>← My Account</button>}{page==='home'&&<><p className="account-email">{session.user.email}</p><div className="account-menu">{[['profile','Driver Profile'],['warnings','Warnings & Restrictions'],['backup','Backup & Restore']].map(([key,label])=><button key={key} className="account-secondary" onClick={()=>setPage(key)}>{label}<span aria-hidden="true">›</span></button>)}</div><button className="account-primary" disabled={busy||cloud.pending>0} onClick={logout}>Sign Out</button><button className="account-danger account-delete-entry" disabled={busy||cloud.pending>0||cloud.failed} onClick={()=>{setDeleting(true);setError('');setMessage('')}}>Delete Account</button></>}{page==='profile'&&<DriverProfile userId={session.user.id} onBusy={setBusy}/>}{page==='warnings'&&<MemberWarnings restrictions={cloud.restrictions||[]}/>}</>:mode==='register'?null:<form onSubmit={submit}>
+        {session&&mode!=='update'&&mode!=='reset'?<>{page!=='home'&&<button className="account-back" disabled={busy} onClick={()=>{setPage('home');setError('');setMessage('');setRestoreFile(null);setDeleting(false);setDeletePassword('');setConfirmation('')}}>← My Account</button>}{page==='home'&&<><p className="account-email">{session.user.email}</p><div className="account-menu">{[['profile','Driver Profile'],['warnings','Warnings & Restrictions'],['backup','Backup & Restore']].map(([key,label])=><button key={key} className="account-secondary" onClick={()=>setPage(key)}>{label}<span aria-hidden="true">›</span></button>)}</div><button className="account-primary" disabled={busy||cloud.pending>0} onClick={logout}>Sign Out</button><button className="account-danger account-delete-entry" disabled={busy||cloud.pending>0||cloud.failed} onClick={()=>{setDeleting(true);setError('');setMessage('')}}>Delete Account</button></>}{page==='profile'&&<DriverProfile userId={session.user.id} onBusy={setBusy}/>}{page==='warnings'&&<MemberWarnings restrictions={cloud.restrictions||[]}/>}</>:mode==='update'&&inviteStatus==='invalid'?<button type="button" className="account-secondary" onClick={()=>{clearInviteUrl();setInviteStatus('none');setMode('reset');setError('')}}>Reset password</button>:mode==='update'&&inviteStatus==='checking'?<p className="account-note" role="status">Checking your invitation link…</p>:mode==='register'?null:<form onSubmit={submit}>
           {mode!=='update'&&<label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>}
           {mode!=='reset'&&<label>Password<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} required minLength={mode==='login'?undefined:8} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
           <button className="account-primary" disabled={busy}>{busy?'Please wait…':mode==='reset'?'Send recovery email':mode==='update'?'Save new password':'Sign in'}</button>

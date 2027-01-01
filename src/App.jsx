@@ -1,5 +1,6 @@
 import { CloudRoot, useCloudRecords, useCloud } from './Cloud'
 import Account from './Account'
+import useBodyScrollLock,{setBodyScrollRestorePosition} from './useBodyScrollLock'
 import {WarningNotice} from './MemberWarnings'
 import { useLapVerification, LapVerificationControls, DetachedVerificationRequests } from './LapVerification'
 import { useThresholdStaff } from './ThresholdManagement'
@@ -519,6 +520,14 @@ const nextRecords = [
   const category = page === 'Driver Journal' ? 'Personal Bests' : page
   const inRecords = category === 'Personal Bests'
   const moreMenu = useRef(null)
+  const [moreOpen,setMoreOpen]=useState(false)
+  useBodyScrollLock(moreOpen)
+  useEffect(()=>{
+    const menu=moreMenu.current
+    const onToggle=()=>setMoreOpen(menu.matches(':popover-open'))
+    menu?.addEventListener('toggle',onToggle)
+    return()=>menu?.removeEventListener('toggle',onToggle)
+  },[])
   const categories = [
     { name: 'Dashboard', icon: '▦' },
     ...sections,
@@ -546,6 +555,7 @@ const nextRecords = [
   }
 
   function navigate(destination) {
+    if(moreMenu.current?.matches(':popover-open'))setBodyScrollRestorePosition(0)
     moreMenu.current?.hidePopover?.()
     if(destination===MEMBERSHIP_PAGE&&page!==MEMBERSHIP_PAGE)setMembershipReturn(page)
     else if(destination!==MEMBERSHIP_PAGE)setMembershipReturn(null)
